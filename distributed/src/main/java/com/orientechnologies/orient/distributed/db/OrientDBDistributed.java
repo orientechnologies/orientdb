@@ -185,10 +185,12 @@ public class OrientDBDistributed extends OrientDBEmbedded
   protected ODistributedStrategy defaultStrategy = new ODefaultDistributedStrategy();
   protected List<ODistributedLifecycleListener> listeners =
       Collections.synchronizedList(new ArrayList<>());
+  private final ONetworkDiscoverManager networkDiscoverManager;
 
   public OrientDBDistributed(String directoryPath, OrientDBConfig config, Orient instance) {
     super(directoryPath, config, instance);
-    messageService = new ODistributedMessageServiceImpl(this);
+    this.messageService = new ODistributedMessageServiceImpl(this);
+    this.networkDiscoverManager = new ONetworkDiscoverManager(this);
     Optional<ONodeConfiguration> nodeConfig = config.getNodeConfiguration();
     if (nodeConfig.isPresent()) {
       initDistributed(nodeConfig.get());
@@ -251,7 +253,10 @@ public class OrientDBDistributed extends OrientDBEmbedded
     action.execute(this, null, newExectution(new OInitRetryOperation(action), newRetryInfo(1, 0)));
 
     reconciliateState();
+
     this.nodeState.getOps().executeOnEnstablish(() -> execute(this::loadAllDatabases));
+
+    this.networkDiscoverManager.start(getLocalNodeConfiguration());
 
     var period = getContextConfigurations().distributedCheckHealthEvery();
     if (period <= 0) {
@@ -986,7 +991,8 @@ public class OrientDBDistributed extends OrientDBEmbedded
   public void close() {
     if (!isOpen()) return;
     offlineOnShutdown();
-    threadsGroup.interrupt();
+    this.networkDiscoverManager.shutdown();
+    this.threadsGroup.interrupt();
     this.messageService.shutdown();
     if (this.remoteServerManager != null) {
       this.remoteServerManager.closeAll();
