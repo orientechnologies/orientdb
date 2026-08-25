@@ -7,26 +7,33 @@ import java.util.List;
 
 public class ONetworkDiscoverManager {
 
-  private final List<ONetworkDiscoveryPlugin> plugins = new ArrayList<>();
+  private static final List<ONetworkDiscoveryPlugin<?>> plugins = loadPresentPlugins();
+
+  private static List<ONetworkDiscoveryPlugin<?>> loadPresentPlugins() {
+    var plugins = new ArrayList<ONetworkDiscoveryPlugin<?>>();
+    OClassLoaderHelper.lookupProviderWithOrientClassLoader(ONetworkDiscoveryPlugin.class)
+        .forEachRemaining(plugins::add);
+    return plugins;
+  }
+
   private final ONetworkDiscover discover;
+  private final List<ODiscoveryHandle> handles = new ArrayList<>();
 
   public ONetworkDiscoverManager(ONetworkDiscover discover) {
     this.discover = discover;
   }
 
   public void start(ONodeConfig conf) {
-    var plugins =
-        OClassLoaderHelper.lookupProviderWithOrientClassLoader(ONetworkDiscoveryPlugin.class);
-    while (plugins.hasNext()) {
-      var plugin = plugins.next();
-      plugin.startDiscover(discover, conf);
-      this.plugins.add(plugin);
+    for (var plugin : plugins) {
+      // TODO: provide config from paresed configuration
+      var handle = plugin.startDiscover(discover, conf, null);
+      handles.add(handle);
     }
   }
 
   public void shutdown() {
-    for (var pl : plugins) {
-      pl.shutdown();
+    for (var h : handles) {
+      h.shutdown();
     }
   }
 }

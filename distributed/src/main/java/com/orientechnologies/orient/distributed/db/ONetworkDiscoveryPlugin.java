@@ -2,9 +2,11 @@ package com.orientechnologies.orient.distributed.db;
 
 import com.orientechnologies.orient.distributed.ONodeConfig;
 
-public interface ONetworkDiscoveryPlugin {
+public interface ONetworkDiscoveryPlugin<T> {
 
-  void startDiscover(ONetworkDiscover discover, ONodeConfig conf);
+  String getName();
 
-  void shutdown();
+  Class<T> getConfigClass();
+
+  ODiscoveryHandle startDiscover(ONetworkDiscover discover, ONodeConfig conf, T config);
 }
