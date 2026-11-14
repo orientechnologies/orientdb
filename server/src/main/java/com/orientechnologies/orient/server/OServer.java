@@ -31,6 +31,9 @@ import com.orientechnologies.common.profiler.OAbstractProfiler.OProfilerHookValu
 import com.orientechnologies.common.profiler.OProfiler.METRIC_TYPE;
 import com.orientechnologies.orient.core.OConstants;
 import com.orientechnologies.orient.core.Orient;
+import com.orientechnologies.orient.core.config.OConfig;
+import com.orientechnologies.orient.core.config.OConfigProperty;
+import com.orientechnologies.orient.core.config.OConfigReadWrite;
 import com.orientechnologies.orient.core.config.OContextConfiguration;
 import com.orientechnologies.orient.core.config.OGlobalConfiguration;
 import com.orientechnologies.orient.core.db.ODatabaseDocumentInternal;
@@ -51,12 +54,10 @@ import com.orientechnologies.orient.core.security.OParsedToken;
 import com.orientechnologies.orient.core.security.OSecuritySystem;
 import com.orientechnologies.orient.server.config.OServerConfiguration;
 import com.orientechnologies.orient.server.config.OServerConfigurationManager;
-import com.orientechnologies.orient.server.config.OServerEntryConfiguration;
-import com.orientechnologies.orient.server.config.OServerHandlerConfiguration;
+import com.orientechnologies.orient.server.config.OServerConfigurationRewrite;
 import com.orientechnologies.orient.server.config.OServerNetworkConfiguration;
 import com.orientechnologies.orient.server.config.OServerNetworkListenerConfiguration;
 import com.orientechnologies.orient.server.config.OServerNetworkProtocolConfiguration;
-import com.orientechnologies.orient.server.config.OServerParameterConfiguration;
 import com.orientechnologies.orient.server.config.OServerSocketFactoryConfiguration;
 import com.orientechnologies.orient.server.config.OServerUserConfiguration;
 import com.orientechnologies.orient.server.distributed.config.ODistributedConfig;
@@ -89,6 +90,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.locks.ReentrantLock;
+import javax.xml.parsers.ParserConfigurationException;
+import org.xml.sax.SAXException;
 
 public class OServer {
   private static final OLogger logger = OLogManager.instance().logger(OServer.class);
@@ -118,6 +121,7 @@ public class OServer {
   private OrientDB context;
   private OrientDBInternal databases;
   protected Date startedOn = new Date();
+  private OConfig config;
 
   public OServer() {
     this(!Orient.instance().isInsideWebContainer());
@@ -285,7 +289,6 @@ public class OServer {
     if (iInputStream == null) throw new OConfigurationException("Configuration file is null");
 
     serverCfg = new OServerConfigurationManager(iInputStream);
-
     // Startup function split to allow pre-activation changes
     return startupFromConfiguration();
   }
@@ -301,6 +304,11 @@ public class OServer {
 
     Orient.instance();
 
+    try {
+      config = OServerConfigurationRewrite.convertToOConfig(serverCfg.getConfiguration());
+    } catch (ParserConfigurationException | SAXException e) {
+      throw OException.wrapException(new OConfigurationException(e.getMessage()), e);
+    }
     if (startupLatch == null) startupLatch = new CountDownLatch(1);
     if (shutdownLatch == null) shutdownLatch = new CountDownLatch(1);
 
@@ -316,13 +324,7 @@ public class OServer {
       OGlobalConfiguration.dumpConfiguration(System.out);
     }
 
-    databaseDirectory = contextConfiguration.serverDatabasePath();
-    if (databaseDirectory == null) {
-      databaseDirectory = serverRootDirectory + "/databases/";
-    }
-    databaseDirectory =
-        OFileUtils.getPath(OSystemVariableResolver.resolveSystemVariables(databaseDirectory));
-    databaseDirectory = databaseDirectory.replace("//", "/");
+    databaseDirectory = OFileUtils.getPath(config.getDatabases());
 
     // CONVERT IT TO ABSOLUTE PATH
     databaseDirectory = (new File(databaseDirectory)).getCanonicalPath();
@@ -664,6 +666,10 @@ public class OServer {
     return serverCfg.getConfiguration();
   }
 
+  public OConfig getConfig() {
+    return config;
+  }
+
   public List<OServerNetworkListener> getNetworkListeners() {
     return networkListeners;
   }
@@ -784,14 +790,14 @@ public class OServer {
   }
 
   protected void initFromConfiguration() {
-    final OServerConfiguration cfg = serverCfg.getConfiguration();
+    //    final OServerConfiguration cfg = serverCfg.getConfiguration();
 
     // FILL THE CONTEXT CONFIGURATION WITH SERVER'S PARAMETERS
-    if (cfg.getProperties() != null)
-      for (OServerEntryConfiguration prop : cfg.getProperties())
+    if (config.getProperties() != null)
+      for (OConfigProperty prop : config.getProperties())
         contextConfiguration.setValue(prop.getName(), prop.getValue());
 
-    hookManager = new OConfigurableHooksManager(cfg);
+    hookManager = new OConfigurableHooksManager(config);
   }
 
   public OConfigurableHooksManager getHookManager() {
@@ -958,54 +964,34 @@ public class OServer {
     // PLUGINS CONFIGURED IN XML
     final OServerConfiguration configuration = serverCfg.getConfiguration();
 
-    if (configuration.getHandlers() != null) {
+    if (config.getHandlers() != null) {
       // ACTIVATE PLUGINS
       final List<OServerPlugin> plugins = new ArrayList<OServerPlugin>();
 
-      for (OServerHandlerConfiguration h : configuration.getHandlers()) {
-        if (h.getParameters() != null) {
-          // CHECK IF IT'S ENABLED
-          boolean enabled = true;
-
-          for (OServerParameterConfiguration p : h.getParameters()) {
-            if (p.getName().equals("enabled")) {
-              enabled = false;
-
-              String value = OSystemVariableResolver.resolveSystemVariables(p.getValue());
-              if (value != null) {
-                value = value.trim();
-
-                if ("true".equalsIgnoreCase(value)) {
-                  enabled = true;
-                  break;
-                }
-              }
-            }
-          }
-
-          if (!enabled)
-            // SKIP IT
-            continue;
+      for (var h : config.getHandlers()) {
+        if (h.getEnabled() != null && !h.getEnabled()) {
+          // SKIP IT
+          continue;
         }
         try {
           var loaders = OServerPluginLoader.loadersByClassName();
-          var loader = loaders.get(h.getClazz());
+          var loader = loaders.get(h.getName());
           if (loader != null) {
             final OServerPlugin plugin = loader.newInstance();
 
             pluginManager.registerPlugin(
                 new OServerPluginInfo(plugin.getName(), null, null, null, plugin, null, 0, null));
-
-            plugin.config(this, h.getParameters());
+            var c = OConfigReadWrite.read(plugin.getConfigClass(), h.getConfig());
+            // TODO: pass configuration forward
+            plugin.config(this, null);
 
             plugins.add(plugin);
           } else {
             logger.error(
-                "could not find plugin loader for %s, know plugins %s",
-                null, h.getClazz(), loaders);
+                "could not find plugin loader for %s, know plugins %s", null, h.getName(), loaders);
           }
-        } catch (IllegalArgumentException | SecurityException e) {
-          logger.error("Failed instantiating plugin with class %s", e, h.getClazz());
+        } catch (IllegalArgumentException | SecurityException | IOException e) {
+          logger.error("Failed instantiating plugin with class %s", e, h.getName());
         }
       }
 

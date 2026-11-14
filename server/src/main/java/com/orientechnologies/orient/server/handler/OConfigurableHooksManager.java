@@ -23,14 +23,14 @@ package com.orientechnologies.orient.server.handler;
 import com.orientechnologies.common.log.OLogManager;
 import com.orientechnologies.common.log.OLogger;
 import com.orientechnologies.orient.core.Orient;
+import com.orientechnologies.orient.core.config.OConfig;
+import com.orientechnologies.orient.core.config.OHookConfig;
 import com.orientechnologies.orient.core.db.ODatabase;
 import com.orientechnologies.orient.core.db.ODatabaseDocumentInternal;
 import com.orientechnologies.orient.core.db.ODatabaseInternal;
 import com.orientechnologies.orient.core.db.ODatabaseLifecycleListener;
 import com.orientechnologies.orient.core.db.document.ODatabaseDocument;
 import com.orientechnologies.orient.core.hook.ORecordHook;
-import com.orientechnologies.orient.server.config.OServerConfiguration;
-import com.orientechnologies.orient.server.config.OServerHookConfiguration;
 import com.orientechnologies.orient.server.config.OServerParameterConfiguration;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
@@ -52,15 +52,15 @@ public class OConfigurableHooksManager implements ODatabaseLifecycleListener {
   private static final OLogger logger =
       OLogManager.instance().logger(OConfigurableHooksManager.class);
 
-  private List<OServerHookConfiguration> configuredHooks;
+  private List<OHookConfig> configuredHooks;
 
-  public OConfigurableHooksManager(final OServerConfiguration iCfg) {
+  public OConfigurableHooksManager(final OConfig iCfg) {
     configuredHooks = iCfg.getHooks();
     if (configuredHooks != null && !configuredHooks.isEmpty())
       Orient.instance().addDbLifecycleListener(this);
   }
 
-  public void addHook(OServerHookConfiguration configuration) {
+  public void addHook(OHookConfig configuration) {
     if (this.configuredHooks == null) {
       configuredHooks = new ArrayList<>();
       Orient.instance().addDbLifecycleListener(this);
@@ -81,11 +81,11 @@ public class OConfigurableHooksManager implements ODatabaseLifecycleListener {
   public void onOpen(ODatabaseInternal iDatabase) {
     if (!((ODatabaseDocumentInternal) iDatabase).isRemote()) {
       final ODatabase<?> db = iDatabase;
-      for (OServerHookConfiguration hook : configuredHooks) {
+      for (OHookConfig hook : configuredHooks) {
         try {
           final ORecordHook.HOOK_POSITION pos =
               ORecordHook.HOOK_POSITION.valueOf(hook.getPosition());
-          Class<?> klass = Class.forName(hook.getClazz());
+          Class<?> klass = Class.forName(hook.getLegacyClass());
           final ORecordHook h;
           Constructor constructor = null;
           try {
@@ -99,7 +99,7 @@ public class OConfigurableHooksManager implements ODatabaseLifecycleListener {
           } else {
             h = (ORecordHook) klass.newInstance();
           }
-          if (hook.getParameters() != null && hook.getParameters().length > 0)
+          if (hook.getParameters() != null && hook.getParameters().size() > 0)
             try {
               final Method m =
                   h.getClass()
@@ -111,13 +111,13 @@ public class OConfigurableHooksManager implements ODatabaseLifecycleListener {
                   "[configure] Failed to configure hook '%s'. Parameters specified but hook don"
                       + " support parameters. Should have a method config with parameters"
                       + " OServerParameterConfiguration[] ",
-                  hook.getClazz());
+                  hook.getLegacyClass());
             }
           db.registerHook(h, pos);
         } catch (Exception e) {
           logger.error(
               "[configure] Failed to configure hook '%s' due to the an error : ",
-              e, hook.getClazz(), e.getMessage());
+              e, hook.getLegacyClass(), e.getMessage());
         }
       }
     }

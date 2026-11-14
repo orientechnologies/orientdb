@@ -28,7 +28,6 @@ import com.orientechnologies.orient.core.db.OCancellableTimer;
 import com.orientechnologies.orient.core.exception.OConfigurationException;
 import com.orientechnologies.orient.core.record.impl.ODocument;
 import com.orientechnologies.orient.server.OServer;
-import com.orientechnologies.orient.server.config.OServerEntryConfiguration;
 import com.orientechnologies.orient.server.config.OServerParameterConfiguration;
 import com.orientechnologies.orient.server.network.protocol.http.command.get.OServerCommandGetStaticContent;
 import com.orientechnologies.orient.server.network.protocol.http.command.get.OServerCommandGetStaticContent.OStaticContent;
@@ -73,14 +72,19 @@ public class OServerPluginManager implements OService {
     directory =
         OSystemVariableResolver.resolveSystemVariables("${ORIENTDB_HOME}", ".") + "/plugins/";
 
-    if (server.getConfiguration() != null && server.getConfiguration().getProperties() != null)
-      for (OServerEntryConfiguration p : server.getConfiguration().getProperties()) {
-        if (p.getName().equals("plugin.hotReload")) hotReload = Boolean.parseBoolean(p.getValue());
-        else if (p.getName().equals("plugin.dynamic")) dynamic = Boolean.parseBoolean(p.getValue());
-        else if (p.getName().equals("plugin.loadAtStartup"))
-          loadAtStartup = Boolean.parseBoolean(p.getValue());
-        else if (p.getName().equals("plugin.directory")) directory = p.getValue();
-      }
+    var config = server.getConfig().getPlugins();
+    if (config.getHotReload() != null) {
+      hotReload = config.getHotReload();
+    }
+    if (config.getDynamic() != null) {
+      dynamic = config.getDynamic();
+    }
+    if (config.getLoadAtStartup() != null) {
+      loadAtStartup = config.getLoadAtStartup();
+    }
+    if (config.getDirectory() != null) {
+      directory = config.getDirectory();
+    }
 
     if (!dynamic) return;
 

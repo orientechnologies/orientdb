@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 
 import com.orientechnologies.common.io.OFileUtils;
 import com.orientechnologies.orient.core.Orient;
+import com.orientechnologies.orient.core.config.OHookConfig;
 import com.orientechnologies.orient.core.db.OrientDB;
 import com.orientechnologies.orient.core.db.OrientDBConfig;
 import com.orientechnologies.orient.core.db.document.ODatabaseDocument;
@@ -11,7 +12,6 @@ import com.orientechnologies.orient.core.hook.ODocumentHookAbstract;
 import com.orientechnologies.orient.core.record.impl.ODocument;
 import com.orientechnologies.orient.core.sql.executor.OResultSet;
 import com.orientechnologies.orient.server.OServer;
-import com.orientechnologies.orient.server.config.OServerHookConfiguration;
 import java.io.File;
 import org.junit.After;
 import org.junit.Before;
@@ -31,8 +31,8 @@ public class RemoteTransactionHookTest {
     server = new OServer(false);
     server.setServerRootDirectory(SERVER_DIRECTORY);
     server.startup(getClass().getResourceAsStream("orientdb-server-config.xml"));
-    OServerHookConfiguration hookConfig = new OServerHookConfiguration();
-    hookConfig.setClazz(CountCallHookServer.class.getName());
+    OHookConfig hookConfig = new OHookConfig();
+    hookConfig.setLagecyClass(CountCallHookServer.class.getName());
     server.getHookManager().addHook(hookConfig);
     server.activate();
 
