@@ -962,8 +962,6 @@ public class OServer {
     pluginManager.startup();
 
     // PLUGINS CONFIGURED IN XML
-    final OServerConfiguration configuration = serverCfg.getConfiguration();
-
     if (config.getHandlers() != null) {
       // ACTIVATE PLUGINS
       final List<OServerPlugin> plugins = new ArrayList<OServerPlugin>();
@@ -977,14 +975,11 @@ public class OServer {
           var loaders = OServerPluginLoader.loadersByClassName();
           var loader = loaders.get(h.getName());
           if (loader != null) {
-            final OServerPlugin plugin = loader.newInstance();
+            var c = OConfigReadWrite.read(loader.getConfigClass(), h.getConfig());
+            var plugin = loader.newInstance(this, c);
 
             pluginManager.registerPlugin(
                 new OServerPluginInfo(plugin.getName(), null, null, null, plugin, null, 0, null));
-            var c = OConfigReadWrite.read(plugin.getConfigClass(), h.getConfig());
-            // TODO: pass configuration forward
-            plugin.config(this, null);
-
             plugins.add(plugin);
           } else {
             logger.error(
