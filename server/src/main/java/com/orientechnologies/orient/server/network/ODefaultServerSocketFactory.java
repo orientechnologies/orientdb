@@ -4,9 +4,9 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 
-class ODefaultServerSocketFactory extends OServerSocketFactory {
+public class ODefaultServerSocketFactory extends OServerSocketFactory {
 
-  ODefaultServerSocketFactory() {}
+  public ODefaultServerSocketFactory() {}
 
   public ServerSocket createServerSocket() throws IOException {
     return new ServerSocket();

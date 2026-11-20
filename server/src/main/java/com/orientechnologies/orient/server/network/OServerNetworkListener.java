@@ -19,16 +19,17 @@
  */
 package com.orientechnologies.orient.server.network;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.orientechnologies.common.exception.OException;
 import com.orientechnologies.common.exception.OSystemException;
 import com.orientechnologies.common.log.OLogManager;
 import com.orientechnologies.common.log.OLogger;
+import com.orientechnologies.orient.core.config.OConfigCommand;
 import com.orientechnologies.orient.core.config.OContextConfiguration;
 import com.orientechnologies.orient.core.serialization.serializer.OStringSerializerHelper;
 import com.orientechnologies.orient.enterprise.channel.OChannel;
 import com.orientechnologies.orient.enterprise.channel.binary.ONetworkProtocolException;
 import com.orientechnologies.orient.server.OServer;
-import com.orientechnologies.orient.server.config.OServerCommandConfiguration;
 import com.orientechnologies.orient.server.config.OServerParameterConfiguration;
 import com.orientechnologies.orient.server.network.protocol.ONetworkProtocol;
 import com.orientechnologies.orient.server.network.protocol.ONetworkProtocolLoader;
@@ -44,7 +45,6 @@ import java.net.Socket;
 import java.net.SocketException;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -62,50 +62,46 @@ public class OServerNetworkListener extends Thread {
   private int protocolVersion = -1;
 
   public OServerNetworkListener(
-      OServer server,
-      OServerSocketFactory socketFactory,
-      String hostName,
-      String portRange,
-      ONetworkProtocolLoader protocol,
-      OServerParameterConfiguration[] parameters,
-      OServerCommandConfiguration[] commands) {
+      OServer iServer,
+      OServerSocketFactory iSocketFactory,
+      String iHostName,
+      String iHostPortRange,
+      String iProtocolName,
+      ONetworkProtocolLoader iProtocol,
+      JsonNode iParameters,
+      List<OConfigCommand> commands) {
+    // TOOO:
     super(
-        server.getThreadGroup(),
-        "OrientDB " + protocol.getName() + " listen at " + hostName + ":" + portRange);
-    this.server = server;
+        iServer.getThreadGroup(),
+        "OrientDB " + iProtocol.getName() + " listen at " + iHostName + ":" + iHostPortRange);
+    server = iServer;
 
-    this.socketFactory = socketFactory == null ? OServerSocketFactory.getDefault() : socketFactory;
+    socketFactory = iSocketFactory == null ? OServerSocketFactory.getDefault() : iSocketFactory;
 
     // DETERMINE THE PROTOCOL VERSION BY CREATING A NEW ONE AND THEN THROW IT AWAY
     // TODO: CREATE PROTOCOL FACTORIES INSTEAD
     try {
-      protocolVersion = protocol.getVersion();
+      protocolVersion = iProtocol.getVersion();
     } catch (Exception e) {
-      final String message = "Error on reading protocol version for " + protocol;
+      final String message = "Error on reading protocol version for " + iProtocol;
       logger.error("%s", e, message);
 
       throw OException.wrapException(new ONetworkProtocolException(message), e);
     }
 
-    listen(hostName, portRange, protocol.getName());
-    protocolType = protocol;
+    listen(iHostName, iHostPortRange, iProtocolName);
+    protocolType = iProtocol;
 
-    readParameters(server.getContextConfiguration(), parameters);
+    configuration = new OContextConfiguration(iServer.getContextConfiguration());
+    // TODO: set parameters
+    socketBufferSize = configuration.networkSocketBufferSize();
 
     if (commands != null) {
-      var loaders = OServerCommandLoader.loadersByClassName();
-      for (int i = 0; i < commands.length; ++i) {
-        OServerCommandConfiguration command = commands[i];
-        var loader = loaders.get(command.getImplementation());
+      var loaders = OServerCommandLoader.loaders();
+      for (var command : commands) {
+        var loader = loaders.get(command.getName());
         if (loader != null) {
-          Map<String, String> pars = new HashMap<>();
-          var parsArray = command.getParameters();
-          if (parsArray != null) {
-            for (var parEl : parsArray) {
-              pars.put(parEl.getName(), parEl.getValue());
-            }
-          }
-          addCommand(loader, command.getPattern(), pars, command.isStateful());
+          addCommand(loader, command.getPattern(), command.getParameters(), command.getStatefull());
         }
       }
     }

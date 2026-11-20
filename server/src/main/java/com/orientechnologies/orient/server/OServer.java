@@ -32,6 +32,7 @@ import com.orientechnologies.common.profiler.OProfiler.METRIC_TYPE;
 import com.orientechnologies.orient.core.OConstants;
 import com.orientechnologies.orient.core.Orient;
 import com.orientechnologies.orient.core.config.OConfig;
+import com.orientechnologies.orient.core.config.OConfigNetwork;
 import com.orientechnologies.orient.core.config.OConfigProperty;
 import com.orientechnologies.orient.core.config.OConfigReadWrite;
 import com.orientechnologies.orient.core.config.OContextConfiguration;
@@ -55,14 +56,12 @@ import com.orientechnologies.orient.core.security.OSecuritySystem;
 import com.orientechnologies.orient.server.config.OServerConfiguration;
 import com.orientechnologies.orient.server.config.OServerConfigurationManager;
 import com.orientechnologies.orient.server.config.OServerConfigurationRewrite;
-import com.orientechnologies.orient.server.config.OServerNetworkConfiguration;
-import com.orientechnologies.orient.server.config.OServerNetworkListenerConfiguration;
-import com.orientechnologies.orient.server.config.OServerNetworkProtocolConfiguration;
-import com.orientechnologies.orient.server.config.OServerSocketFactoryConfiguration;
 import com.orientechnologies.orient.server.config.OServerUserConfiguration;
 import com.orientechnologies.orient.server.distributed.config.ODistributedConfig;
 import com.orientechnologies.orient.server.handler.OConfigurableHooksManager;
+import com.orientechnologies.orient.server.network.ODefaultServerSocketFactory;
 import com.orientechnologies.orient.server.network.OServerNetworkListener;
+import com.orientechnologies.orient.server.network.OServerSSLSocketFactory;
 import com.orientechnologies.orient.server.network.OServerSocketFactory;
 import com.orientechnologies.orient.server.network.protocol.ONetworkProtocolData;
 import com.orientechnologies.orient.server.network.protocol.ONetworkProtocolLoader;
@@ -391,14 +390,12 @@ public class OServer {
 
       for (OServerLifecycleListener l : lifecycleListeners) l.onBeforeActivate();
 
-      final OServerConfiguration configuration = serverCfg.getConfiguration();
-
       tokenHandler =
           new OTokenHandlerImpl(
               this.databases.getSecuritySystem().getTokenSign(), this.getContextConfiguration());
 
-      if (configuration.getNetwork() != null) {
-        this.networkListeners = initListeners(configuration.getNetwork());
+      if (config.getListeners() != null) {
+        this.networkListeners = initListeners(config.getListeners());
       } else {
         logger.warn("Network configuration was not found");
       }
@@ -439,55 +436,31 @@ public class OServer {
     return this;
   }
 
-  protected List<OServerNetworkListener> initListeners(
-      final OServerNetworkConfiguration networkConf)
+  protected List<OServerNetworkListener> initListeners(final List<OConfigNetwork> networkConf)
       throws ClassNotFoundException, InstantiationException, IllegalAccessException {
-    // REGISTER/CREATE SOCKET FACTORIES
-    Map<String, OServerSocketFactory> networkSocketFactories =
-        new HashMap<String, OServerSocketFactory>();
 
-    if (networkConf.getSockets() != null) {
-      for (OServerSocketFactoryConfiguration f : networkConf.getSockets()) {
-        try {
-          Class<? extends OServerSocketFactory> fClass =
-              (Class<? extends OServerSocketFactory>) loadClass(f.getImplementation());
-          OServerSocketFactory factory = fClass.getConstructor().newInstance();
-          factory.config(f.getName(), f.getParameters());
-          networkSocketFactories.put(f.getName(), factory);
-        } catch (OConfigurationException e) {
-          logger.error("Error creating socket factory", e);
-        } catch (InvocationTargetException e) {
-          logger.error("Error creating socket factory", e);
-        } catch (NoSuchMethodException e) {
-          logger.error("Error creating socket factory", e);
-        }
-      }
-    }
-    Map<String, ONetworkProtocolLoader> networkProtocols = new HashMap<>();
-
-    // REGISTER PROTOCOLS
-    var availableProtocols = ONetworkProtocolLoader.loadersByClassName();
-    for (OServerNetworkProtocolConfiguration p : networkConf.getProtocols()) {
-      var loader = availableProtocols.get(p.getImplementation());
-      if (loader != null) {
-        networkProtocols.put(p.getName(), loader);
-      }
-    }
-
-    // STARTUP LISTENERS
     List<OServerNetworkListener> listener = new ArrayList<>();
-    for (OServerNetworkListenerConfiguration l : networkConf.getListeners()) {
-      var protocol = networkProtocols.get(l.getProtocol());
-      var socketFactory = networkSocketFactories.get(l.getSocket());
+
+    for (var net : networkConf) {
+      OServerSocketFactory sf;
+      if (net.getTls() != null) {
+        sf = new OServerSSLSocketFactory();
+        // TODO: set tls parameters
+      } else {
+        sf = new ODefaultServerSocketFactory();
+      }
+      var availableProtocols = ONetworkProtocolLoader.loaders();
+      var protocol = availableProtocols.get(net.getProtocol());
       listener.add(
           new OServerNetworkListener(
               this,
-              socketFactory,
-              l.getIpAddress(),
-              l.getPortRange(),
+              sf,
+              net.getHost(),
+              net.getPortRange(),
+              net.getProtocol(),
               protocol,
-              l.getParameters(),
-              l.getCommands()));
+              net.getParameters(),
+              net.getCommands()));
     }
     return listener;
   }
