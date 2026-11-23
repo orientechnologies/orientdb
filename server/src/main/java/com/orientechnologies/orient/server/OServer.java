@@ -56,7 +56,6 @@ import com.orientechnologies.orient.core.security.OSecuritySystem;
 import com.orientechnologies.orient.server.config.OServerConfiguration;
 import com.orientechnologies.orient.server.config.OServerConfigurationManager;
 import com.orientechnologies.orient.server.config.OServerConfigurationRewrite;
-import com.orientechnologies.orient.server.config.OServerUserConfiguration;
 import com.orientechnologies.orient.server.distributed.config.ODistributedConfig;
 import com.orientechnologies.orient.server.handler.OConfigurableHooksManager;
 import com.orientechnologies.orient.server.network.ODefaultServerSocketFactory;
@@ -332,14 +331,14 @@ public class OServer {
     if (!databaseDirectory.endsWith("/")) databaseDirectory += "/";
 
     OrientDBConfigBuilder builder = OrientDBConfig.builder();
-    for (OServerUserConfiguration user : serverCfg.getUsers()) {
-      builder = builder.addGlobalUser(user.getName(), user.getPassword(), user.getResources());
+    for (var user : config.getSecurity().getUsers()) {
+      builder = builder.addGlobalUser(user.getUser(), user.getPassword(), user.getResources());
     }
 
     builder =
         builder
             .fromContext(contextConfiguration)
-            .setSecurityConfig(new OServerSecurityConfig(this, this.serverCfg));
+            .setSecurityConfig(new OServerSecurityConfig(this));
 
     OServerConfiguration configuration = getConfiguration();
     if (configuration.getDistributed() != null && configuration.getDistributed().getEnabled()) {
@@ -778,14 +777,6 @@ public class OServer {
   }
 
   protected void loadUsers() throws IOException {
-    final OServerConfiguration configuration = serverCfg.getConfiguration();
-
-    if (configuration.isAfterFirstTime) {
-      return;
-    }
-
-    configuration.isAfterFirstTime = true;
-
     createDefaultServerUsers();
   }
 
@@ -811,7 +802,7 @@ public class OServer {
     }
 
     boolean existsRoot =
-        serverCfg.existsUser(OServerConfiguration.DEFAULT_ROOT_USER) || existServerUser;
+        config.getSecurity().existsUser(OServerConfiguration.DEFAULT_ROOT_USER) || existServerUser;
 
     if (envRootPassword == null && !existsRoot) {
       try {

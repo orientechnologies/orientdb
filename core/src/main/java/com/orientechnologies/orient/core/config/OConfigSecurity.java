@@ -91,4 +91,15 @@ public class OConfigSecurity {
   public void setLdapImporter(OLdapImportConfig ldapImporter) {
     this.ldapImporter = ldapImporter;
   }
+
+  public boolean existsUser(String defaultRootUser) {
+    if (getUsers() != null) {
+      for (var user : getUsers()) {
+        if (defaultRootUser.equalsIgnoreCase(user.getUser())) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
 }

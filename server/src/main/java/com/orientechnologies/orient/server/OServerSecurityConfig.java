@@ -3,19 +3,16 @@ package com.orientechnologies.orient.server;
 import com.orientechnologies.common.parser.OSystemVariableResolver;
 import com.orientechnologies.orient.core.security.OSecurityConfig;
 import com.orientechnologies.orient.core.security.OSyslog;
-import com.orientechnologies.orient.server.config.OServerConfigurationManager;
 import com.orientechnologies.orient.server.plugin.OServerPluginInfo;
 
 public class OServerSecurityConfig implements OSecurityConfig {
 
   private OServer server;
-  private OServerConfigurationManager serverCfg;
   private OSyslog sysLog;
 
-  public OServerSecurityConfig(OServer server, OServerConfigurationManager serverCfg) {
+  public OServerSecurityConfig(OServer server) {
     super();
     this.server = server;
-    this.serverCfg = serverCfg;
   }
 
   @Override
