@@ -23,7 +23,6 @@ public class CountRealationshipsTest {
   @Before
   public void before() throws Exception {
     server = new OServer(false);
-    server.setServerRootDirectory(SERVER_DIRECTORY);
     server.startup(getClass().getResourceAsStream("orientdb-server-config-tree-ridbag.xml"));
     server.activate();
 

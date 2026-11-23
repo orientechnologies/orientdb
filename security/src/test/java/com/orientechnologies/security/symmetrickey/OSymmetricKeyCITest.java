@@ -45,7 +45,6 @@ public class OSymmetricKeyCITest extends AbstractSecurityTest {
     sk.saveToStream(new FileOutputStream(SERVER_DIRECTORY + "/config/AES.key"));
 
     server = new OServer(false);
-    server.setServerRootDirectory(SERVER_DIRECTORY);
     server.startup(new File(SERVER_DIRECTORY + "/config/orientdb-server-config.xml"));
     server.activate();
   }

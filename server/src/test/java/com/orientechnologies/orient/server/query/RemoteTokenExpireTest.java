@@ -38,7 +38,6 @@ public class RemoteTokenExpireTest {
 
     OFileUtils.deleteRecursively(new File(SERVER_DIRECTORY));
     server = new OServer(false);
-    server.setServerRootDirectory(SERVER_DIRECTORY);
     server.startup(getClass().getResourceAsStream("orientdb-server-config.xml"));
 
     server.activate();

@@ -110,7 +110,6 @@ public class OServer {
   protected OServerPluginManager pluginManager;
   protected OConfigurableHooksManager hookManager;
   private final Map<String, Object> variables = new HashMap<String, Object>();
-  private String serverRootDirectory;
   private String databaseDirectory;
   private OClientConnectionManager clientConnectionManager;
   private OHttpSessionManager httpSessionManager;
@@ -135,9 +134,6 @@ public class OServer {
     }
 
     this.shutdownEngineOnExit = shutdownEngineOnExit;
-
-    serverRootDirectory =
-        OSystemVariableResolver.resolveSystemVariables("${" + Orient.ORIENTDB_HOME + "}", ".");
 
     OLogManager.instance().installCustomFormatter();
 
@@ -200,10 +196,6 @@ public class OServer {
     return pushManager;
   }
 
-  public void saveConfiguration() throws IOException {
-    serverCfg.saveConfiguration();
-  }
-
   public void restart()
       throws ClassNotFoundException,
           InvocationTargetException,
@@ -226,31 +218,6 @@ public class OServer {
 
   public String getServerId() {
     return getSystemDatabase().getServerId();
-  }
-
-  /** Load an extension class by name. */
-  private Class<?> loadClass(final String name) throws ClassNotFoundException {
-    Class<?> loaded = tryLoadClass(Thread.currentThread().getContextClassLoader(), name);
-    if (loaded == null) {
-      loaded = tryLoadClass(getClass().getClassLoader(), name);
-      if (loaded == null) {
-        loaded = Class.forName(name);
-      }
-    }
-    return loaded;
-  }
-
-  /** Attempt to load a class from givenstar class-loader. */
-  /* @Nullable */
-  private Class<?> tryLoadClass(/* @Nullable */ final ClassLoader classLoader, final String name) {
-    if (classLoader != null) {
-      try {
-        return classLoader.loadClass(name);
-      } catch (ClassNotFoundException e) {
-        // ignore
-      }
-    }
-    return null;
   }
 
   public OServer startup() throws OConfigurationException {
@@ -340,11 +307,8 @@ public class OServer {
             .fromContext(contextConfiguration)
             .setSecurityConfig(new OServerSecurityConfig(this));
 
-    OServerConfiguration configuration = getConfiguration();
-    if (configuration.getDistributed() != null && configuration.getDistributed().getEnabled()) {
-      builder =
-          ODistributedConfig.buildNodeConfig(
-              builder, ODistributedConfig.fromEnv(configuration.getDistributed()), configuration);
+    if (config.getDistributed() != null && config.getDistributed().isEnabled()) {
+      builder = ODistributedConfig.buildNodeConfig(builder, config.getDistributed(), config);
     }
 
     databases = OrientDBInternal.distributedOrEmbedded(this.databaseDirectory, builder.build());
@@ -634,10 +598,6 @@ public class OServer {
         .authenticateAndAuthorize(iUserName, iPassword, iResourceToCheck);
   }
 
-  public OServerConfiguration getConfiguration() {
-    return serverCfg.getConfiguration();
-  }
-
   public OConfig getConfig() {
     return config;
   }
@@ -755,10 +715,6 @@ public class OServer {
 
   public ODatabaseDocumentInternal openDatabase(String database) {
     return getDatabases().openNoAuthorization(database);
-  }
-
-  public void setServerRootDirectory(final String rootDirectory) {
-    this.serverRootDirectory = rootDirectory;
   }
 
   protected void initFromConfiguration() {

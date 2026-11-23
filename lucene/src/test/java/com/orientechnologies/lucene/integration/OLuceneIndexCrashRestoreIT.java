@@ -182,7 +182,6 @@ public class OLuceneIndexCrashRestoreIT {
 
     // start embedded
     OServer server = OServerMain.create(true);
-    server.setServerRootDirectory(BUILD_DIRECTORY);
 
     InputStream conf = RemoteDBRunner.class.getResourceAsStream("index-crash-config.xml");
 

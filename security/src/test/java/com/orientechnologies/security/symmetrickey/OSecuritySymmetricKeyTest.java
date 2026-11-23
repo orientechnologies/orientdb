@@ -49,7 +49,6 @@ public class OSecuritySymmetricKeyTest extends AbstractSecurityTest {
     // OSymmetricKeyTest.class.getResourceAsStream("/com/orientechnologies/security/symmetrickey/test.jks"));
 
     server = new OServer(false);
-    server.setServerRootDirectory(SERVER_DIRECTORY);
     server.startup(new File(SERVER_DIRECTORY + "/config/orientdb-server-config.xml"));
     server.activate();
 

@@ -23,7 +23,6 @@ import com.orientechnologies.orient.core.config.OGlobalConfiguration;
 import com.orientechnologies.orient.core.serialization.serializer.OJSONWriter;
 import com.orientechnologies.orient.core.storage.OStorage;
 import com.orientechnologies.orient.core.storage.disk.OLocalPaginatedStorage;
-import com.orientechnologies.orient.server.config.OServerEntryConfiguration;
 import com.orientechnologies.orient.server.network.protocol.ONetworkProtocolData;
 import java.io.IOException;
 import java.io.StringWriter;
@@ -147,9 +146,9 @@ public class OServerInfo {
       throws IOException {
     json.beginCollection(2, true, "properties");
 
-    OServerEntryConfiguration[] confProperties = server.getConfiguration().getProperties();
+    var confProperties = server.getConfig().getProperties();
     if (confProperties != null) {
-      for (OServerEntryConfiguration entry : confProperties) {
+      for (var entry : confProperties) {
         json.beginObject(3, true, null);
         json.writeAttribute(4, false, "name", entry.getName());
         json.writeAttribute(4, false, "value", entry.getValue());

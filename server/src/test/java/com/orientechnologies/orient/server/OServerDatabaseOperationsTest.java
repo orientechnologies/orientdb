@@ -49,7 +49,6 @@ public class OServerDatabaseOperationsTest {
     rootUser.setResources("server.listDatabases");
     conf.setUsers(new OServerUserConfiguration[] {rootUser});
     server = new OServer(false);
-    server.setServerRootDirectory(SERVER_DIRECTORY);
     server.startup(conf);
     server.activate();
     ODocument securityConfig = new ODocument();

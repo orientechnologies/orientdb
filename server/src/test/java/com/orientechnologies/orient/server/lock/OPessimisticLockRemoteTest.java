@@ -30,7 +30,6 @@ public class OPessimisticLockRemoteTest {
     OGlobalConfiguration.CLASS_MINIMUM_CLUSTERS.setValue(1);
     STORAGE_PESSIMISTIC_LOCKING.setValue(LOCK_TYPE_READWRITE);
     server = new OServer(false);
-    server.setServerRootDirectory(SERVER_DIRECTORY);
     server.startup(getClass().getClassLoader().getResourceAsStream("orientdb-server-config.xml"));
     server.activate();
 

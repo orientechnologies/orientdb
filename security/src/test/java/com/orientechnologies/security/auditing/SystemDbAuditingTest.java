@@ -50,7 +50,6 @@ public class SystemDbAuditingTest extends AbstractSecurityTest {
             "/com/orientechnologies/security/auditing/security.json"));
 
     server = new OServer(false);
-    server.setServerRootDirectory(SERVER_DIRECTORY);
 
     server.startup(new File(SERVER_DIRECTORY + "/config/orientdb-server-config.xml"));
 

@@ -60,7 +60,6 @@ public class HookInstallServerTest {
           InstantiationException,
           IllegalAccessException {
     server = new OServer(false);
-    server.setServerRootDirectory(SERVER_DIRECTORY);
 
     OServerConfigurationManager ret =
         new OServerConfigurationManager(

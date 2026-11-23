@@ -23,7 +23,6 @@ public class ODatabasePoolRemoteTest {
   @Before
   public void before() throws Exception {
     server = new OServer(false);
-    server.setServerRootDirectory(SERVER_DIRECTORY);
     server.startup(
         getClass()
             .getClassLoader()

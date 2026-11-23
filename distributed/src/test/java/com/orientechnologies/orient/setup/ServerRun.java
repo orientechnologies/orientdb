@@ -140,7 +140,6 @@ public class ServerRun {
 
     if (server == null) server = OServerMain.create(false);
 
-    server.setServerRootDirectory(getServerHome());
     server.startup(getClass().getClassLoader().getResourceAsStream(iServerConfigFile));
     server.activate();
 

@@ -69,9 +69,6 @@ public abstract class BaseHttpTest {
   protected void startServer() throws Exception {
     if (server == null) {
       server = new OServer(false);
-      if (serverDirectory != null) {
-        server.setServerRootDirectory(serverDirectory);
-      }
       server.startup(getClass().getResourceAsStream(getServerCfg()));
       server.activate();
     }

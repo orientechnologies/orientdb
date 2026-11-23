@@ -1,5 +1,7 @@
 package com.orientechnologies.orient.server.distributed.config;
 
+import com.orientechnologies.orient.core.config.OConfig;
+import com.orientechnologies.orient.core.config.OConfigDistributed;
 import com.orientechnologies.orient.core.db.OrientDBConfigBuilder;
 import com.orientechnologies.orient.core.db.config.OLocalBinaryListenersConfig;
 import com.orientechnologies.orient.core.db.config.OMulticastConfguration;
@@ -93,6 +95,27 @@ public class ODistributedConfig {
       if ("ONetworkProtocolBinary".equals(listener.getProtocol())) {
         listenerBuilder.addListener(
             listener.getIpAddress(), OServerNetworkListener.getPorts(listener.getPortRange()));
+      }
+    }
+    nodeConfigurationBuilder = nodeConfigurationBuilder.setListeners(listenerBuilder.build());
+
+    return configBuilder;
+  }
+
+  public static OrientDBConfigBuilder buildNodeConfig(
+      OrientDBConfigBuilder configBuilder, OConfigDistributed distributed, OConfig configuration) {
+    var nodeConfigurationBuilder = configBuilder.getNodeConfigurationBuilder();
+    nodeConfigurationBuilder
+        .setNodeName(distributed.getNode())
+        .setQuorum(distributed.getNetworkMinimumQuorum())
+        .setGroupName(distributed.getGroup())
+        .setGroupPassword(distributed.getKey());
+
+    var listenerBuilder = OLocalBinaryListenersConfig.builder();
+    for (var listener : configuration.getListeners()) {
+      if ("binary".equals(listener.getProtocol())) {
+        listenerBuilder.addListener(
+            listener.getHost(), OServerNetworkListener.getPorts(listener.getPortRange()));
       }
     }
     nodeConfigurationBuilder = nodeConfigurationBuilder.setListeners(listenerBuilder.build());

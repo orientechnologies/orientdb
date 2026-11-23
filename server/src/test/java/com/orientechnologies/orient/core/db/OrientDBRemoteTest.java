@@ -40,7 +40,6 @@ public class OrientDBRemoteTest {
     ODatabaseRecordThreadLocal.instance().remove();
 
     server = new OServer(false);
-    server.setServerRootDirectory(SERVER_DIRECTORY);
     server.startup(
         getClass()
             .getClassLoader()
