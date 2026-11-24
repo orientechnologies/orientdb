@@ -17,12 +17,12 @@ public class OServerCommandEntry {
       OServerCommandLoader loader,
       String pattern,
       Map<String, String> parameters,
-      boolean statefull) {
+      Boolean statefull) {
     super();
     this.loader = loader;
     this.pattern = pattern;
     this.parameters = parameters;
-    this.statefull = statefull;
+    this.statefull = Boolean.TRUE.equals(statefull);
   }
 
   public OServerCommand instance(OServer server) {

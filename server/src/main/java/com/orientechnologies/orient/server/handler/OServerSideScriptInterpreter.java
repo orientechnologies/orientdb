@@ -45,6 +45,10 @@ public class OServerSideScriptInterpreter implements OServerPlugin {
   public OServerSideScriptInterpreter(OServer context, OServerSideScriptInterpreterConfig config) {
     this.context = context.getDatabases();
     this.config = config;
+    if (config.getAllowedLanguages() != null
+        && config.getAllowedLanguages().contains("javascript")) {
+      config.getAllowedLanguages().add("js");
+    }
     this.context.getScriptManager().addAllowedPackages(config.getAllowedPackages());
   }
 
@@ -96,7 +100,7 @@ public class OServerSideScriptInterpreter implements OServerPlugin {
     }
   }
 
-  private void checkLanguage(final String language) {
+  private void checkLanguage(String language) {
     if (config.getAllowedLanguages().contains(language)) return;
     throw new OSecurityException("Language '" + language + "' is not allowed to be executed");
   }

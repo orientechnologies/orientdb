@@ -9,7 +9,7 @@ public class OServerSideScriptInterpreterLoader
 
   @Override
   public String getName() {
-    return "script";
+    return "script-interpreter";
   }
 
   @Override

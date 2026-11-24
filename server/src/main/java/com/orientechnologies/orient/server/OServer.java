@@ -298,8 +298,10 @@ public class OServer {
     if (!databaseDirectory.endsWith("/")) databaseDirectory += "/";
 
     OrientDBConfigBuilder builder = OrientDBConfig.builder();
-    for (var user : config.getSecurity().getUsers()) {
-      builder = builder.addGlobalUser(user.getUser(), user.getPassword(), user.getResources());
+    if (config.getSecurity() != null && config.getSecurity().getUsers() != null) {
+      for (var user : config.getSecurity().getUsers()) {
+        builder = builder.addGlobalUser(user.getUser(), user.getPassword(), user.getResources());
+      }
     }
 
     builder =
@@ -892,7 +894,7 @@ public class OServer {
           continue;
         }
         try {
-          var loaders = OServerPluginLoader.loadersByClassName();
+          var loaders = OServerPluginLoader.loaders();
           var loader = loaders.get(h.getName());
           if (loader != null) {
             var c = OConfigReadWrite.read(loader.getConfigClass(), h.getConfig());

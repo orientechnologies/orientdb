@@ -73,9 +73,11 @@ public class OServerConfigurationRewrite {
   }
 
   private static String migrateDatabaseLocation(OServerEntryConfiguration[] properties) {
-    for (var prop : properties) {
-      if (prop.getName().equals(OGlobalConfiguration.SERVER_DATABASE_PATH.getKey())) {
-        return prop.getValue();
+    if (properties != null) {
+      for (var prop : properties) {
+        if (prop.getName().equals(OGlobalConfiguration.SERVER_DATABASE_PATH.getKey())) {
+          return prop.getValue();
+        }
       }
     }
     return "databases";
@@ -93,10 +95,12 @@ public class OServerConfigurationRewrite {
               config.setPosition(h.getPosition());
               ObjectMapper mapper = new ObjectMapper();
               var object = mapper.createObjectNode();
-              for (OServerParameterConfiguration param : h.getParameters()) {
-                object.put(param.getName(), param.getValue());
+              if (h.getParameters() != null) {
+                for (OServerParameterConfiguration param : h.getParameters()) {
+                  object.put(param.getName(), param.getValue());
+                }
+                config.setParameters(object);
               }
-              config.setParameters(object);
               return config;
             })
         .toList();
@@ -104,54 +108,64 @@ public class OServerConfigurationRewrite {
 
   private static void readHazelcastConfigs(String file, OConfigDistributed distributed)
       throws IOException, ParserConfigurationException, SAXException {
-    File inputFile = new File(file);
-    DocumentBuilderFactory dbFactory = DocumentBuilderFactory.newInstance();
-    DocumentBuilder dBuilder = dbFactory.newDocumentBuilder();
-    Document doc = dBuilder.parse(inputFile);
-    Element hd = (Element) doc.getElementsByTagName("hazelcast").item(0);
-    Element gd = (Element) hd.getElementsByTagName("group").item(0);
-    String groupName = gd.getElementsByTagName("name").item(0).getTextContent();
-    String key = gd.getElementsByTagName("password").item(0).getTextContent();
-    distributed.setGroup(groupName);
-    distributed.setKey(key);
+    var value = OSystemVariableResolver.resolveSystemVariables(file);
+    var path = Path.of(value);
+    if (path.toFile().exists()) {
+      File inputFile = new File(file);
+      DocumentBuilderFactory dbFactory = DocumentBuilderFactory.newInstance();
+      DocumentBuilder dBuilder = dbFactory.newDocumentBuilder();
+      Document doc = dBuilder.parse(inputFile);
+      Element hd = (Element) doc.getElementsByTagName("hazelcast").item(0);
+      Element gd = (Element) hd.getElementsByTagName("group").item(0);
+      String groupName = gd.getElementsByTagName("name").item(0).getTextContent();
+      String key = gd.getElementsByTagName("password").item(0).getTextContent();
+      distributed.setGroup(groupName);
+      distributed.setKey(key);
+    }
   }
 
   private static OConfigDistributed migrateDistributed(OServerConfiguration configuration)
       throws IOException, ParserConfigurationException, SAXException {
     OConfigDistributed distributed = new OConfigDistributed();
-    Iterator<OServerHandlerConfiguration> iter = configuration.getHandlers().iterator();
-    while (iter.hasNext()) {
-      OServerHandlerConfiguration handler = iter.next();
-      if (handler
-          .getClazz()
-          .equals("com.orientechnologies.orient.server.distributed.impl.ODistributedPlugin")) {
+    if (configuration.getHandlers() != null) {
+      Iterator<OServerHandlerConfiguration> iter = configuration.getHandlers().iterator();
+      while (iter.hasNext()) {
+        OServerHandlerConfiguration handler = iter.next();
+        if (handler
+            .getClazz()
+            .equals("com.orientechnologies.orient.server.distributed.impl.ODistributedPlugin")) {
 
-        for (OServerParameterConfiguration par : handler.getParameters()) {
-          if ("enabled".equalsIgnoreCase(par.getName())) {
-            distributed.setEnabled(Boolean.valueOf(par.getValue()));
-          }
-          if ("nodeName".equalsIgnoreCase(par.getName())) {
-            distributed.setNode(par.getValue());
-          }
-
-          if ("configuration.hazelcast".equalsIgnoreCase(par.getName())) {
-            readHazelcastConfigs(par.getValue(), distributed);
-          }
-          if ("configuration.db.default".equalsIgnoreCase(par.getName())) {
-            String config = Files.readString(Path.of(par.getValue()));
-            var c = new ODocument();
-            c.fromJSON(config);
-            String quorumValue = c.getProperty("writeQuorum");
-            if ("majority".equals(quorumValue)) {
-              distributed.setNetworkMinimumQuorum(2);
-            } else {
-              try {
-                distributed.setNetworkMinimumQuorum(2);
-              } catch (NumberFormatException e) {
-              }
+          for (OServerParameterConfiguration par : handler.getParameters()) {
+            if ("enabled".equalsIgnoreCase(par.getName())) {
+              distributed.setEnabled(Boolean.valueOf(par.getValue()));
             }
-            if (distributed.getNetworkMinimumQuorum() <= 0) {
-              distributed.setNetworkMinimumQuorum(2);
+            if ("nodeName".equalsIgnoreCase(par.getName())) {
+              distributed.setNode(par.getValue());
+            }
+
+            if ("configuration.hazelcast".equalsIgnoreCase(par.getName())) {
+              readHazelcastConfigs(par.getValue(), distributed);
+            }
+            if ("configuration.db.default".equalsIgnoreCase(par.getName())) {
+              var value = OSystemVariableResolver.resolveSystemVariables(par.getValue());
+              var path = Path.of(value);
+              if (path.toFile().exists()) {
+                String config = Files.readString(path);
+                var c = new ODocument();
+                c.fromJSON(config);
+                String quorumValue = c.getProperty("writeQuorum");
+                if ("majority".equals(quorumValue)) {
+                  distributed.setNetworkMinimumQuorum(2);
+                } else {
+                  try {
+                    distributed.setNetworkMinimumQuorum(2);
+                  } catch (NumberFormatException e) {
+                  }
+                }
+                if (distributed.getNetworkMinimumQuorum() <= 0) {
+                  distributed.setNetworkMinimumQuorum(2);
+                }
+              }
             }
           }
         }
@@ -562,6 +576,9 @@ public class OServerConfigurationRewrite {
 
   private static List<OHandlerConfig> migrateHandlers(List<OServerHandlerConfiguration> handlers)
       throws IOException {
+    if (handlers == null) {
+      return List.of();
+    }
     List<OHandlerConfig> newHandlers = new ArrayList<>();
     for (var handler : handlers) {
       var config =
@@ -730,13 +747,17 @@ public class OServerConfigurationRewrite {
     }
     for (var param : parameters) {
       if (param.getName().equalsIgnoreCase("config")) {
-        String config = Files.readString(Path.of(param.getValue()));
-        var c = new ODocument();
-        c.fromJSON(config);
-        var vals =
-            c.toMap().entrySet().stream()
-                .collect(Collectors.toMap(p -> p.getKey(), p -> p.getValue().toString()));
-        return createAutomaticBackupConfig(vals);
+        var value = OSystemVariableResolver.resolveSystemVariables(param.getValue());
+        var path = Path.of(value);
+        if (path.toFile().exists()) {
+          String config = Files.readString(path);
+          var c = new ODocument();
+          c.fromJSON(config);
+          var vals =
+              c.toMap().entrySet().stream()
+                  .collect(Collectors.toMap(p -> p.getKey(), p -> p.getValue().toString()));
+          return createAutomaticBackupConfig(vals);
+        }
       }
     }
     var vals =
@@ -828,15 +849,17 @@ public class OServerConfigurationRewrite {
 
   private static List<OConfigProperty> migrateProperties(OServerEntryConfiguration[] properties) {
     List<OConfigProperty> props = new ArrayList<>();
-    for (var prop : properties) {
-      if (ignorePropertyKey().contains(prop.getName())) {
-        logger.info("ignored property '%s' already migrated to another setting", prop.getName());
-        continue;
-      }
-      if (OGlobalConfiguration.findByKey(prop.getName()) != null) {
-        props.add(new OConfigProperty(prop.getName(), prop.getValue()));
-      } else {
-        logger.info("property '%s' do not exist anymore, ignoring migration", prop.getName());
+    if (properties != null) {
+      for (var prop : properties) {
+        if (ignorePropertyKey().contains(prop.getName())) {
+          logger.info("ignored property '%s' already migrated to another setting", prop.getName());
+          continue;
+        }
+        if (OGlobalConfiguration.findByKey(prop.getName()) != null) {
+          props.add(new OConfigProperty(prop.getName(), prop.getValue()));
+        } else {
+          logger.info("property '%s' do not exist anymore, ignoring migration", prop.getName());
+        }
       }
     }
     if (props.isEmpty()) {
@@ -846,6 +869,9 @@ public class OServerConfigurationRewrite {
   }
 
   private static List<OConfigNetwork> migrateListeners(OServerNetworkConfiguration network) {
+    if (network == null) {
+      return List.of();
+    }
     Map<String, OServerSocketFactoryConfiguration> sockets = new HashMap<>();
     if (network.getSockets() != null) {
       for (var fact : network.getSockets()) {
@@ -923,15 +949,17 @@ public class OServerConfigurationRewrite {
   private static OConfigPlugins migratePlugins(OServerConfiguration configuration) {
     OConfigPlugins plugins = new OConfigPlugins();
     plugins.setDirectory("plugins");
-    for (OServerEntryConfiguration p : configuration.getProperties()) {
-      if (p.getName().equals("plugin.hotReload")) {
-        plugins.setHotReload(Boolean.parseBoolean(p.getValue()));
-      } else if (p.getName().equals("plugin.dynamic")) {
-        plugins.setDynamic(Boolean.parseBoolean(p.getValue()));
-      } else if (p.getName().equals("plugin.directory")) {
-        plugins.setDirectory(p.getValue());
-      } else if (p.getName().equals("plugin.loadAtStartup")) {
-        plugins.setLoadAtStartup(Boolean.parseBoolean(p.getValue()));
+    if (configuration.getProperties() != null) {
+      for (OServerEntryConfiguration p : configuration.getProperties()) {
+        if (p.getName().equals("plugin.hotReload")) {
+          plugins.setHotReload(Boolean.parseBoolean(p.getValue()));
+        } else if (p.getName().equals("plugin.dynamic")) {
+          plugins.setDynamic(Boolean.parseBoolean(p.getValue()));
+        } else if (p.getName().equals("plugin.directory")) {
+          plugins.setDirectory(p.getValue());
+        } else if (p.getName().equals("plugin.loadAtStartup")) {
+          plugins.setLoadAtStartup(Boolean.parseBoolean(p.getValue()));
+        }
       }
     }
 

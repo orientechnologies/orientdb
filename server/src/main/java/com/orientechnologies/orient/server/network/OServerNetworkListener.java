@@ -116,7 +116,7 @@ public class OServerNetworkListener extends Thread {
   }
 
   protected void addCommand(
-      OServerCommandLoader loader, String pattern, Map<String, String> pars, boolean statefull) {
+      OServerCommandLoader loader, String pattern, Map<String, String> pars, Boolean statefull) {
     this.commands.add(new OServerCommandEntry(loader, pattern, pars, statefull));
   }
 
