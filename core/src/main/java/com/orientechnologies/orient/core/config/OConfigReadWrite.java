@@ -34,6 +34,9 @@ public class OConfigReadWrite {
   }
 
   public static <T> T read(Class<T> configClass, JsonNode config) throws IOException {
+    if (configClass == null || config == null) {
+      return null;
+    }
     ObjectMapper mapper = new ObjectMapper();
     var reader = mapper.readerFor(configClass);
     return reader.readValue(config);

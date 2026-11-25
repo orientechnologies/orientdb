@@ -483,7 +483,7 @@ public class OServerConfigurationRewrite {
             case "com.orientechnologies.orient.core.security.authenticator.OServerConfigAuthenticator" -> {
               yield "server-config";
             }
-            case " com.orientechnologies.agent.security.authenticator.OSystemSymmetricKeyAuth" -> {
+            case "com.orientechnologies.agent.security.authenticator.OSystemSymmetricKeyAuth" -> {
               yield "system-symmetric-key";
             }
 
@@ -625,7 +625,7 @@ public class OServerConfigurationRewrite {
             }
 
             case "com.orientechnologies.orient.server.OServerFailingOnStarupPluginStub" -> {
-              yield new OHandlerConfig("failing on startup plugin", null);
+              yield new OHandlerConfig("failStart", null);
             }
             case "com.orientechnologies.orient.server.handler.OServerSideScriptInterpreter" -> {
               yield new OHandlerConfig(
