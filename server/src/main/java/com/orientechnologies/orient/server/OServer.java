@@ -271,6 +271,9 @@ public class OServer {
 
     try {
       config = OServerConfigurationRewrite.convertToOConfig(serverCfg.getConfiguration());
+      var yaml = OConfigReadWrite.writeYMLString(config);
+      logger.warn("%s", yaml);
+      config = OConfigReadWrite.readYMLStringVariables(yaml);
     } catch (ParserConfigurationException | SAXException e) {
       throw OException.wrapException(new OConfigurationException(e.getMessage()), e);
     }
@@ -290,6 +293,11 @@ public class OServer {
     }
 
     databaseDirectory = OFileUtils.getPath(config.getDatabases());
+    if (databaseDirectory == null) {
+      var base =
+          OSystemVariableResolver.resolveSystemVariables("${" + Orient.ORIENTDB_HOME + "}", ".");
+      databaseDirectory = base + "/databases/";
+    }
 
     // CONVERT IT TO ABSOLUTE PATH
     databaseDirectory = (new File(databaseDirectory)).getCanonicalPath();

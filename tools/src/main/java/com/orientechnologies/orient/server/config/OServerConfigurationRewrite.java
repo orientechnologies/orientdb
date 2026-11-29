@@ -80,7 +80,7 @@ public class OServerConfigurationRewrite {
         }
       }
     }
-    return "databases";
+    return null;
   }
 
   private static List<OHookConfig> migrateHooks(List<OServerHookConfiguration> hooks) {
@@ -657,9 +657,7 @@ public class OServerConfigurationRewrite {
     var object = mapper.createObjectNode();
 
     for (OServerParameterConfiguration param : parameters) {
-      if (param.getName().equalsIgnoreCase("enabled")) {
-        object.put("enabled", Boolean.parseBoolean(param.getValue()));
-      } else if (param.getName().equalsIgnoreCase("nodeName")) {
+      if (param.getName().equalsIgnoreCase("nodeName")) {
         object.put("nodeName", param.getValue());
       } else if (param.getName().startsWith("configuration.db.default")) {
         object.put("config", param.getValue());

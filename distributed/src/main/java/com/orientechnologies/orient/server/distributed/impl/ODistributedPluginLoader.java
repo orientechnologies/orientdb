@@ -8,7 +8,7 @@ public class ODistributedPluginLoader implements OServerPluginLoader<ODistribute
 
   @Override
   public String getName() {
-    return "distributed";
+    return "cluster";
   }
 
   @Override

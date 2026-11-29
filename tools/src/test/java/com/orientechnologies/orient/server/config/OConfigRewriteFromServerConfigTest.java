@@ -16,10 +16,9 @@ public class OConfigRewriteFromServerConfigTest {
     var mg = new OServerConfigurationManager(new File("./src/test/fixtures/example_one.xml"));
     var config = OServerConfigurationRewrite.convertToOConfig(mg.getConfiguration());
 
-    var crw = new OConfigReadWrite();
-    var cfg = crw.writeYMLString(config);
-    var read = crw.readYMLString(cfg);
-    assertEquals(read.getDatabases(), "databases");
+    var cfg = OConfigReadWrite.writeYMLString(config);
+    var read = OConfigReadWrite.readYMLString(cfg);
+    assertEquals(read.getDatabases(), null);
     assertEquals(read.getListeners().size(), 2);
     assertEquals(read.getListeners().get(0).getProtocol(), "binary");
     assertEquals(read.getListeners().get(0).getHost(), "0.0.0.0");
@@ -37,11 +36,9 @@ public class OConfigRewriteFromServerConfigTest {
             new File("./src/test/fixtures/distributed/distributed.xml"));
     var config = OServerConfigurationRewrite.convertToOConfig(mg.getConfiguration());
 
-    var crw = new OConfigReadWrite();
-    var cfg = crw.writeYMLString(config);
-    var read = crw.readYMLString(cfg);
-    var cfg1 = crw.writeYMLString(config);
-    assertEquals(read.getDatabases(), "databases");
+    var cfg = OConfigReadWrite.writeYMLString(config);
+    var read = OConfigReadWrite.readYMLString(cfg);
+    assertEquals(read.getDatabases(), null);
     assertEquals(read.getListeners().size(), 2);
     assertEquals(read.getListeners().get(0).getProtocol(), "binary");
     assertEquals(read.getListeners().get(0).getHost(), "0.0.0.0");

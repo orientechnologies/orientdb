@@ -12,7 +12,7 @@ import java.nio.file.Path;
 
 public class OConfigReadWrite {
 
-  public OConfig readJSON(Path file) throws IOException {
+  public static OConfig readJSON(Path file) throws IOException {
     return read(file, new ObjectMapper());
   }
 
@@ -20,15 +20,15 @@ public class OConfigReadWrite {
     write(file, config, new ObjectMapper());
   }
 
-  public OConfig readYML(Path file) throws IOException {
+  public static OConfig readYML(Path file) throws IOException {
     return read(file, new YAMLMapper());
   }
 
-  public void writeYML(Path file, OConfig config) throws IOException {
+  public static void writeYML(Path file, OConfig config) throws IOException {
     write(file, config, new YAMLMapper());
   }
 
-  protected OConfig read(Path file, ObjectMapper mapper) throws IOException {
+  protected static OConfig read(Path file, ObjectMapper mapper) throws IOException {
     var reader = mapper.readerFor(OConfig.class);
     return reader.readValue(file.toFile());
   }
@@ -42,36 +42,36 @@ public class OConfigReadWrite {
     return reader.readValue(config);
   }
 
-  protected void write(Path file, OConfig config, ObjectMapper mapper)
+  protected static void write(Path file, OConfig config, ObjectMapper mapper)
       throws IOException, StreamWriteException, DatabindException {
     var writer = mapper.writerFor(OConfig.class);
     writer.writeValue(file.toFile(), config);
   }
 
-  public OConfig readYMLString(String data) throws IOException {
+  public static OConfig readYMLString(String data) throws IOException {
     return readString(data, new YAMLMapper());
   }
 
-  public String writeYMLString(OConfig config) throws IOException {
+  public static String writeYMLString(OConfig config) throws IOException {
     return writeString(config, new YAMLMapper());
   }
 
-  protected OConfig readString(String data, ObjectMapper mapper) throws IOException {
+  protected static OConfig readString(String data, ObjectMapper mapper) throws IOException {
     var reader = mapper.readerFor(OConfig.class);
     return reader.readValue(data);
   }
 
-  protected String writeString(OConfig config, ObjectMapper mapper)
+  protected static String writeString(OConfig config, ObjectMapper mapper)
       throws IOException, StreamWriteException, DatabindException {
     var writer = mapper.writerFor(OConfig.class);
     return writer.writeValueAsString(config);
   }
 
-  public OConfig readYMLStringVariables(String data) throws IOException {
+  public static OConfig readYMLStringVariables(String data) throws IOException {
     return readStringVariables(data, new YAMLMapper());
   }
 
-  private OConfig readStringVariables(String data, ObjectMapper mapper) throws IOException {
+  private static OConfig readStringVariables(String data, ObjectMapper mapper) throws IOException {
     var reader = mapper.reader();
     var tree = reader.readTree(data);
     replaceVariables(tree, mapper);
@@ -79,7 +79,7 @@ public class OConfigReadWrite {
     return configReader.readValue(tree);
   }
 
-  private void replaceVariables(JsonNode tree, ObjectMapper mapper) {
+  private static void replaceVariables(JsonNode tree, ObjectMapper mapper) {
     if (tree.isObject()) {
       for (var property : tree.properties()) {
         if (property.getValue().isTextual()) {
@@ -106,7 +106,7 @@ public class OConfigReadWrite {
     }
   }
 
-  private String replaceVariablesInText(String value) {
+  private static String replaceVariablesInText(String value) {
     return OSystemVariableResolver.resolveSystemVariables(value);
   }
 }
