@@ -78,7 +78,7 @@ jobs:
       run: mvn -B package -P all --file pom.xml
     - name: Publish Snapshot
       if: github.event_name != 'pull_request' 
-      run: mvn -B clean deploy -P all -DskipTests --file pom.xml
+      run: mvn -B clean deploy -P all,central-repo -DskipTests --file pom.xml
       env:
         MAVEN_USERNAME: ${{ secrets.OSSRH_USERNAME }}
         MAVEN_PASSWORD: ${{ secrets.OSSRH_TOKEN }}
