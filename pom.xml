@@ -140,6 +140,19 @@
             <name>Java.net repository</name>
             <url>https://download.java.net/maven/2</url>
         </repository>
+
+        <repository>
+            <id>orientdb</id>
+            <name>OrientDB</name>
+            <url>https://code.orientdb.dev/api/packages/orientdb/maven</url>
+            <releases>
+                <enabled>true</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </repository>
+
     </repositories>
 
     <properties>
@@ -514,15 +527,6 @@
                     </execution>
                 </executions>
             </plugin>
-            <plugin>
-                <groupId>org.sonatype.central</groupId>
-                <artifactId>central-publishing-maven-plugin</artifactId>
-                <version>${maven.central.plugin.version}</version>
-                <extensions>true</extensions>
-                <configuration>
-                    <publishingServerId>central</publishingServerId>
-                </configuration>
-            </plugin>
         </plugins>
 
     </build>
@@ -742,6 +746,38 @@
             </build>
         </profile>
 
+        <profile>
+            <id>central-repo</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>${maven.central.plugin.version}</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <id>orientdb-repo</id>
+            <distributionManagement>
+                <repository>
+                    <id>orientdb</id>
+                    <name>OrientDB</name>
+                    <url>https://code.orientdb.dev/api/packages/orientdb/maven</url>
+                </repository>
+                <snapshotRepository>
+                    <id>orientdb-snapshots</id>
+                    <name>OrientDB Snapshots</name>
+                    <url>https://code.orientdb.dev/api/packages/orientdb/maven</url>
+                    <uniqueVersion>false</uniqueVersion>
+                </snapshotRepository>
+            </distributionManagement>
+        </profile>
         <profile>
             <id>coverage</id>
             <build>
