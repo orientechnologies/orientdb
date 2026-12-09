@@ -98,7 +98,6 @@
         <module>etl</module>
         <module>gremlin</module>
         <module>tests</module>
-        <module>packages</module>
     </modules>
 
     <scm>
@@ -841,6 +840,17 @@
             <id>perf</id>
             <modules>
                 <module>benchmarks</module>
+            </modules>
+        </profile>
+        <profile>
+            <id>packages-generation</id>
+            <activation>
+                <property>
+                    <name>!skipPackages</name>
+                </property>
+            </activation>
+            <modules>
+                <module>packages</module>
             </modules>
         </profile>
     </profiles>
