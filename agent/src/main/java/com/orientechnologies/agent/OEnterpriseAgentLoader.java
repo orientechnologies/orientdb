@@ -8,7 +8,7 @@ public class OEnterpriseAgentLoader implements OServerPluginLoader {
 
   @Override
   public String getName() {
-    return "enterpriseAgent";
+    return "enterprise-agent";
   }
 
   @Override

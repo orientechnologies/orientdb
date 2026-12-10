@@ -83,6 +83,10 @@ public class OEnterpriseAgent
 
   public OEnterpriseAgent(OServer context, Object config) {
     server = context;
+
+    enterpriseServer = new OEnterpriseServerImpl(server, this);
+
+    registerAndInitServices();
   }
 
   @Override
