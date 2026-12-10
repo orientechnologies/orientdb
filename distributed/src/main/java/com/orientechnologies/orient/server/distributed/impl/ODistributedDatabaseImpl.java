@@ -36,7 +36,6 @@ import com.orientechnologies.orient.core.id.ORID;
 import com.orientechnologies.orient.core.storage.OStorage;
 import com.orientechnologies.orient.core.transaction.OTransactionId;
 import com.orientechnologies.orient.distributed.db.OrientDBDistributed;
-import com.orientechnologies.orient.server.OServer;
 import com.orientechnologies.orient.server.distributed.ODistributedDatabase;
 import com.orientechnologies.orient.server.distributed.ODistributedException;
 import com.orientechnologies.orient.server.distributed.ODistributedRequest;
@@ -159,17 +158,17 @@ public class ODistributedDatabaseImpl implements ODistributedDatabase {
   }
 
   public static void executeNoDb(ODistributedRequest request, OrientDBDistributed ctx) {
-    Object response = executeAsDistributed(() -> localExecute(request, ctx.getServer(), null));
+    Object response = executeAsDistributed(() -> localExecute(request, ctx, null));
     ODistributedDatabaseImpl.sendResponseBack(request.getId(), response, ctx);
   }
 
   private static Object localExecute(
-      ODistributedRequest request, OServer serverInstance, ODatabaseDocumentInternal database) {
+      ODistributedRequest request, OrientDBDistributed ctx, ODatabaseDocumentInternal database) {
     ODistributedRequestId reqId = request.getId();
     ORemoteTask task = request.getTask();
-    var nodeId = serverInstance.getNodeId();
+    var nodeId = ctx.getNodeId();
     try {
-      final Object result = task.execute(reqId, serverInstance, database);
+      final Object result = task.execute(reqId, ctx.getServer(), database);
       if (result instanceof Throwable && !(result instanceof OException))
         // EXCEPTION
         logger.debugNode(
@@ -359,10 +358,10 @@ public class ODistributedDatabaseImpl implements ODistributedDatabase {
       Object response;
       if (task.isUsingDatabase()) {
         try (ODatabaseDocumentInternal db = context.openNoAuthorization(databaseName)) {
-          response = executeAsDistributed(() -> localExecute(request, context.getServer(), db));
+          response = executeAsDistributed(() -> localExecute(request, context, db));
         }
       } else {
-        response = executeAsDistributed(() -> localExecute(request, context.getServer(), null));
+        response = executeAsDistributed(() -> localExecute(request, context, null));
       }
       if (task.hasResponse()) {
         sendResponseBack(request.getId(), response, context);
