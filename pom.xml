@@ -97,8 +97,6 @@
         <module>lucene</module>
         <module>jdbc</module>
         <module>etl</module>
-        <module>distribution</module>
-        <module>distribution-tp2</module>
     </modules>
 
     <scm>
@@ -819,6 +817,18 @@
                     </plugin>
                 </plugins>
             </build>
+        </profile>
+        <profile>
+            <id>packages-generation</id>
+            <activation>
+                <property>
+                    <name>!skipPackages</name>
+                </property>
+            </activation>
+            <modules>
+                <module>distribution</module>
+                <module>distribution-tp2</module>
+            </modules>
         </profile>
     </profiles>
 </project>
