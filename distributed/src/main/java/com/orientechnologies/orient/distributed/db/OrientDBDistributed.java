@@ -329,7 +329,8 @@ public class OrientDBDistributed extends OrientDBEmbedded
   public void onStateChange(ODatabaseId dbId, ONodeId nodeId, ODatabaseState state) {
     autoDeployIfNeed();
     syncIfNeeded(dbId);
-    autoAssignAllocation(dbId);
+    // TODO: temporally disable auto-allocation to re-enable when handled concurrency with sync
+    //    autoAssignAllocation(dbId);
     dumpNodeInfo();
     notifyLegacyStateListener(dbId, nodeId, state);
   }
