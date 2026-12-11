@@ -92,9 +92,9 @@ public class OProfilerEntry {
     buffer.append(String.format(Locale.ENGLISH, "\"%s\":%d,", "lastExecution", getLastExecution()));
     buffer.append(String.format(Locale.ENGLISH, "\"%s\":%d,", "lastReset", getLastReset()));
     buffer.append(
-        String.format(Locale.ENGLISH, "\"%s\":%d,", "lastResetEntries,", getLastResetEntries()));
+        String.format(Locale.ENGLISH, "\"%s\":%d,", "lastResetEntries", getLastResetEntries()));
     if (getPayLoad() != null)
-      buffer.append(String.format(Locale.ENGLISH, "\"%s\":\"%s\"", "payload,", getPayLoad()));
+      buffer.append(String.format(Locale.ENGLISH, "\"%s\":\"%s\",", "payload", getPayLoad()));
     buffer.append(String.format(Locale.ENGLISH, "\"%s\": [", "users"));
 
     if (getUsers() != null) {
