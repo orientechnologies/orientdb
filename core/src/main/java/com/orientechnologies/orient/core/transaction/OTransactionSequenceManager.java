@@ -170,7 +170,7 @@ public class OTransactionSequenceManager {
             missing.add(new OTransactionId(i, x));
           }
         } else if (this.promisedSequential[i].getId().getSequence() != status[i]) {
-          for (long x = this.promisedSequential[i].getId().getPosition() + 1; x <= status[i]; x++) {
+          for (long x = this.promisedSequential[i].getId().getSequence() + 1; x <= status[i]; x++) {
             missing.add(new OTransactionId(i, x));
           }
         }

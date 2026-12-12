@@ -97,6 +97,64 @@ public class OTransactionSequenceManagerTest {
     assertEquals(list.size(), 1);
   }
 
+  private List<OTransactionId> missingTransactions(
+      int position, int applied, boolean promiseNext, long remoteHead) {
+    long[] status = new long[position + 1];
+    status[position] = remoteHead;
+    var manager = new OTransactionSequenceManager(new ONodeId("one"), status.length);
+    for (int i = 0; i < applied; i++) {
+      assertEquals(SuccessResult.VALID, manager.notifySuccess(manager.nextAt(position)));
+    }
+    if (promiseNext) {
+      manager.nextAt(position);
+    }
+    return manager.checkSelfStatus(new OTransactionSequenceStatus(status));
+  }
+
+  @Test
+  public void promisedSequenceAbovePosition() {
+    assertEquals(
+        List.of(new OTransactionId(2, 5), new OTransactionId(2, 6)),
+        missingTransactions(2, 3, true, 6));
+  }
+
+  @Test
+  public void promisedSequenceBelowPosition() {
+    assertEquals(
+        List.of(new OTransactionId(5, 5), new OTransactionId(5, 6)),
+        missingTransactions(5, 3, true, 6));
+  }
+
+  @Test
+  public void promiseExcludesAlreadyAppliedSequences() {
+    assertEquals(
+        List.of(new OTransactionId(2, 12), new OTransactionId(2, 13)),
+        missingTransactions(2, 10, true, 13));
+  }
+
+  @Test
+  public void firstSequencePromised() {
+    assertEquals(
+        List.of(
+            new OTransactionId(2, 2),
+            new OTransactionId(2, 3),
+            new OTransactionId(2, 4),
+            new OTransactionId(2, 5)),
+        missingTransactions(2, 0, true, 5));
+  }
+
+  @Test
+  public void missingSequencesWithoutPromise() {
+    assertEquals(
+        List.of(new OTransactionId(2, 4), new OTransactionId(2, 5), new OTransactionId(2, 6)),
+        missingTransactions(2, 3, false, 6));
+  }
+
+  @Test
+  public void promiseMatchesRemoteHead() {
+    assertEquals(List.of(), missingTransactions(2, 3, true, 4));
+  }
+
   @Test
   public void sequenceMissingSameSpot() {
     OTransactionSequenceManager sequenceManager =
