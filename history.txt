@@ -28,7 +28,7 @@ This document contains the last changes of OrientDB Community Edition.
 
 
 -----------------------------------------------------------------------------------------------------------------------------------
-version 3.2.59 - (November, 26 2026)
+version 3.2.59 - (December, 15 2026)
 
 # Core
 - Document compare now o not fail when comparing collections to a not collection type, issue #10997
