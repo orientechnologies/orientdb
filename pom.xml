@@ -143,12 +143,12 @@
         <repository>
             <id>orientdb</id>
             <name>OrientDB</name>
-            <url>https://code.orientdb.dev/api/packages/orientdb/maven</url>
+            <url>https://repo.orientdb.dev/maven/</url>
             <releases>
                 <enabled>true</enabled>
             </releases>
             <snapshots>
-                <enabled>true</enabled>
+                <enabled>false</enabled>
             </snapshots>
         </repository>
 
