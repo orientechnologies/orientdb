@@ -142,12 +142,12 @@
         <repository>
             <id>orientdb</id>
             <name>OrientDB</name>
-            <url>https://code.orientdb.dev/api/packages/orientdb/maven</url>
+            <url>https://repo.orientdb.dev/maven/</url>
             <releases>
                 <enabled>true</enabled>
             </releases>
             <snapshots>
-                <enabled>true</enabled>
+                <enabled>false</enabled>
             </snapshots>
         </repository>
 
@@ -750,22 +750,6 @@
                     </plugin>
                 </plugins>
             </build>
-        </profile>
-        <profile>
-            <id>orientdb-repo</id>
-            <distributionManagement>
-                <repository>
-                    <id>orientdb</id>
-                    <name>OrientDB</name>
-                    <url>https://code.orientdb.dev/api/packages/orientdb/maven</url>
-                </repository>
-                <snapshotRepository>
-                    <id>orientdb-snapshots</id>
-                    <name>OrientDB Snapshots</name>
-                    <url>https://code.orientdb.dev/api/packages/orientdb/maven</url>
-                    <uniqueVersion>false</uniqueVersion>
-                </snapshotRepository>
-            </distributionManagement>
         </profile>
 
         <profile>
