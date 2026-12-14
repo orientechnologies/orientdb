@@ -9,6 +9,7 @@ import com.orientechnologies.orient.core.id.ONodeId;
 import com.orientechnologies.orient.distributed.db.OrientDBDistributed;
 import com.orientechnologies.orient.server.network.protocol.binary.ONetworkProtocolBinary;
 import com.orientechnologies.orient.server.network.protocol.http.ONetworkProtocolHttpDb;
+
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -48,9 +49,15 @@ public class LocalTestSetup implements TestSetup {
         .forEach(
             listener -> {
               String address = String.format("localhost:%d", listener.getInboundAddr().getPort());
-              if (listener.getProtocolType().equals(ONetworkProtocolBinary.class)) {
+              if (listener
+                  .getProtocolType()
+                  .getClassName()
+                  .equals(ONetworkProtocolBinary.class.getName())) {
                 binaryRemotes.put(serverId, address);
-              } else if (listener.getProtocolType().equals(ONetworkProtocolHttpDb.class)) {
+              } else if (listener
+                  .getProtocolType()
+                  .getClassName()
+                  .equals(ONetworkProtocolHttpDb.class.getName())) {
                 httpRemotes.put(serverId, address);
               }
             });
