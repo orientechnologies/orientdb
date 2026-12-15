@@ -39,19 +39,4 @@
             <version>4.0.0-M1</version>
         </dependency>
     </dependencies>
-
-    <profiles>
-        <profile>
-            <id>java17</id>
-            <activation>
-                <jdk>[17,)</jdk>
-            </activation>
-            <properties>
-                <argLine>-Xmx${heapSize} --add-opens jdk.unsupported/sun.misc=ALL-UNNAMED
-                    --add-opens java.base/sun.security.x509=ALL-UNNAMED
-                </argLine>
-            </properties>
-        </profile>
-
-    </profiles>
 </project>

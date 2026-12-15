@@ -33,11 +33,22 @@
     <inceptionYear>2013</inceptionYear>
 
     <properties>
-        <lucene.version>9.12.3</lucene.version> <!-- latest version 8.5.1+ -->
+        <lucene.version>9.12.3</lucene.version>
         <!--<geotools.version>13.2</geotools.version>-->
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!--This property is updated automatically and is needed to make build reproducible-->
         <project.build.outputTimestamp>2023-01-01T00:00:00Z</project.build.outputTimestamp>
+
+        <argLine>-ea
+            -Xmx${heapSize}
+            -Dstorage.diskCache.bufferSize=4096
+            -Dmemory.directMemory.trackMode=true
+            -Djava.util.logging.manager=com.orientechnologies.common.log.ShutdownLogManager
+            -Dstorage.diskCache.checksumMode=storeAndThrow
+            -Dsecurity.warningDefaultUsers=false
+            --add-opens jdk.unsupported/sun.misc=ALL-UNNAMED
+            --add-opens java.base/sun.security.x509=ALL-UNNAMED
+        </argLine>
     </properties>
 
     <dependencies>
@@ -162,6 +173,7 @@
             <version>1.37</version>
             <scope>test</scope>
         </dependency>
+
     </dependencies>
 
     <build>
@@ -193,25 +205,6 @@
         </plugins>
     </build>
     <profiles>
-        <profile>
-            <id>java17</id>
-            <activation>
-                <jdk>[17,)</jdk>
-            </activation>
-            <properties>
-                <argLine>-ea
-                    -Xmx${heapSize}
-                    -Dstorage.diskCache.bufferSize=4096
-                    -Dmemory.directMemory.trackMode=true
-                    -Djava.util.logging.manager=com.orientechnologies.common.log.ShutdownLogManager
-                    -Dstorage.diskCache.checksumMode=storeAndThrow
-                    -Dsecurity.warningDefaultUsers=false
-                    --add-opens jdk.unsupported/sun.misc=ALL-UNNAMED
-                    --add-opens java.base/sun.security.x509=ALL-UNNAMED
-                </argLine>
-            </properties>
-        </profile>
-
         <profile>
             <id>crash-tests</id>
             <build>
@@ -262,9 +255,6 @@
                         <executions>
                             <execution>
                                 <id>make-assembly</id>
-                                <!-- this is used for inheritance merges -->
-                                <!--<phase>package</phase>-->
-                                <!-- bind to the packaging phase -->
                                 <goals>
                                     <goal>single</goal>
                                 </goals>
