@@ -6,8 +6,8 @@ import java.io.IOException;
 
 public record OQuormuTooBig() implements OAcceptResult {
 
-  public static OQuormuTooSmall fromNetwork(DataInput input) throws IOException {
-    return new OQuormuTooSmall();
+  public static OQuormuTooBig fromNetwork(DataInput input) throws IOException {
+    return new OQuormuTooBig();
   }
 
   @Override
