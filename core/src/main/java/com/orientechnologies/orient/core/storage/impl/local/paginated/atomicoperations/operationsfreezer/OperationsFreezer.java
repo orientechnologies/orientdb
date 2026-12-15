@@ -11,7 +11,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.concurrent.locks.LockSupport;
@@ -19,7 +18,7 @@ import java.util.concurrent.locks.LockSupport;
 public final class OperationsFreezer {
   private static final OLogger logger = OLogManager.instance().logger(OperationsFreezer.class);
   private final LongAdder operationsCount = new LongAdder();
-  private final AtomicInteger freezeRequests = new AtomicInteger();
+  private volatile int freezeRequests = 0;
 
   private final WaitingList operationsWaitingList = new WaitingList();
 
@@ -35,29 +34,35 @@ public final class OperationsFreezer {
     if (operationDepth.value == 0) {
       operationsCount.increment();
 
-      while (freezeRequests.get() > 0) {
-        assert freezeRequests.get() >= 0;
+      synchronized (this) {
+        while (freezeRequests > 0) {
+          assert freezeRequests >= 0;
 
-        operationsCount.decrement();
+          operationsCount.decrement();
 
-        throwFreezeExceptionIfNeeded();
+          throwFreezeExceptionIfNeeded();
 
-        final Thread thread = Thread.currentThread();
+          final Thread thread = Thread.currentThread();
 
-        operationsWaitingList.addThreadInWaitingList(thread);
+          operationsWaitingList.addThreadInWaitingList(thread);
 
-        if (freezeRequests.get() > 0) {
-          LockSupport.park(this);
+          if (freezeRequests > 0) {
+            try {
+              this.wait();
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+              throw OException.wrapException(
+                  new OInterruptedException("Thread interrupted during waiting frozen database"),
+                  e);
+            }
+          }
+
+          operationsCount.increment();
         }
-        if (thread.isInterrupted()) {
-          throw new OInterruptedException("Thread interrupted during waiting frozen database");
-        }
-
-        operationsCount.increment();
       }
-    }
 
-    assert freezeRequests.get() >= 0;
+      assert freezeRequests >= 0;
+    }
 
     operationDepth.increment();
   }
@@ -78,8 +83,9 @@ public final class OperationsFreezer {
   public long freezeOperations(
       final Class<? extends OException> exceptionClass, final String message) {
     final long id = freezeIdGen.incrementAndGet();
-
-    freezeRequests.incrementAndGet();
+    synchronized (this) {
+      freezeRequests += 1;
+    }
 
     if (exceptionClass != null) {
       freezeParametersIdMap.put(id, new FreezeParameters(message, exceptionClass));
@@ -98,7 +104,15 @@ public final class OperationsFreezer {
     }
 
     final Map<Long, FreezeParameters> freezeParametersMap = new HashMap<>(freezeParametersIdMap);
-    final long requests = freezeRequests.decrementAndGet();
+    int requests = -1;
+    synchronized (this) {
+      if (freezeRequests > 0) {
+        requests = freezeRequests -= 1;
+      }
+      if (requests == 0) {
+        this.notifyAll();
+      }
+    }
 
     if (requests == 0) {
       for (Long freezeId : freezeParametersMap.keySet()) {
