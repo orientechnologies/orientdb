@@ -137,7 +137,8 @@ public class OLocalPaginatedStorage extends OAbstractPaginatedStorage {
     OCellBTreeMultiValueIndexEngine.M_CONTAINER_EXTENSION,
     DoubleWriteLogGL.EXTENSION,
     FreeSpaceMap.DEF_EXTENSION,
-    OVersionPositionMap.DEF_EXTENSION
+    OVersionPositionMap.DEF_EXTENSION,
+    ".ocf2"
   };
 
   private static final int ONE_KB = 1024;
