@@ -1336,7 +1336,8 @@ public abstract class ODatabaseDocumentAbstract extends OListenerManger<ODatabas
   public long countView(final String viewName) {
     final OImmutableView cls =
         (OImmutableView) getMetadata().getImmutableSchemaSnapshot().getView(viewName);
-    if (cls == null) throw new IllegalArgumentException("View '" + cls + "' not found in database");
+    if (cls == null)
+      throw new IllegalArgumentException("View '" + viewName + "' not found in database");
 
     return countClass(cls, false);
   }
