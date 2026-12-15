@@ -55,8 +55,16 @@ public class OStringSerializerAnyStreamable implements OStringSerializer {
       try {
         OSerializableStream instance = null;
         final Class<?> clazz = Class.forName(className);
-        instance = (OSerializableStream) clazz.newInstance();
-        instance.fromStream(Base64.getDecoder().decode(iStream.substring(pos + 1)));
+        if (OSerializableStream.class.isAssignableFrom(clazz)) {
+          instance = (OSerializableStream) clazz.newInstance();
+          instance.fromStream(Base64.getDecoder().decode(iStream.substring(pos + 1)));
+        } else {
+          throw new OSerializationException(
+              "Error on unmarshalling content. Class:"
+                  + className
+                  + " is not subclass off"
+                  + OSerializableStream.class.getName());
+        }
         return instance;
       } catch (Exception e) {
         final String message = "Error on unmarshalling content. Class: " + className;
