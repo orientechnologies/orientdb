@@ -129,11 +129,11 @@ public class ODatabaseTopologyState extends OWatcher {
     this.versionPromise.cancel(promise);
   }
 
-  public synchronized boolean waitOnlineQuorum(Optional<Long> timeout) throws InterruptedException {
+  public boolean waitOnlineQuorum(Optional<Long> timeout) throws InterruptedException {
     return waitFor(timeout, this::isQuorumOnline);
   }
 
-  public synchronized boolean waitOnlineAll(Optional<Long> timeout) throws InterruptedException {
+  public boolean waitOnlineAll(Optional<Long> timeout) throws InterruptedException {
     return waitFor(timeout, this::isAllOnline);
   }
 
@@ -159,15 +159,15 @@ public class ODatabaseTopologyState extends OWatcher {
     return this.nodeStatus.values().stream().allMatch(ONodeDatabaseState::isOnline);
   }
 
-  public synchronized boolean waitOnlineOne(Optional<Long> timeout) throws InterruptedException {
+  public boolean waitOnlineOne(Optional<Long> timeout) throws InterruptedException {
     return waitFor(timeout, this::isOneOnline);
   }
 
-  public synchronized boolean waitSelfOnline(Optional<Long> timeout) throws InterruptedException {
+  public boolean waitSelfOnline(Optional<Long> timeout) throws InterruptedException {
     return waitFor(timeout, this::isSelfOnline);
   }
 
-  public synchronized void executeOnOneOnline(ONotificationAction execute) {
+  public void executeOnOneOnline(ONotificationAction execute) {
     executeOn(this::isOneOnline, execute);
   }
 

@@ -5181,9 +5181,9 @@ public abstract class OAbstractPaginatedStorage
   public boolean restoreFullIncrementalBackup(final InputStream stream)
       throws UnsupportedOperationException {
     stateLock.writeLock().lock();
+    var cc = getConfiguration().getContextConfiguration();
     try {
-      final String aesKeyEncoded =
-          getConfiguration().getContextConfiguration().storageEncryptionKey();
+      final String aesKeyEncoded = cc.storageEncryptionKey();
       final byte[] aesKey =
           aesKeyEncoded == null ? null : Base64.getDecoder().decode(aesKeyEncoded);
 
@@ -5220,10 +5220,7 @@ public abstract class OAbstractPaginatedStorage
         logger.warn("Error while deleting storage %s on failed sync ", ed, name);
       }
       OLocalPaginatedStorage.deleteFilesFromDisc(
-          name,
-          getConfiguration().getContextConfiguration().fileDeleteRetry(),
-          getConfiguration().getContextConfiguration().fileDeleteDelay(),
-          name);
+          name, cc.fileDeleteRetry(), cc.fileDeleteDelay(), name);
       throw OException.wrapException(
           new OStorageException("Error during restore from incremental backup"), e);
 

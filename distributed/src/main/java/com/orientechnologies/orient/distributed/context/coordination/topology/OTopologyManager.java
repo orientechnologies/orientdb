@@ -337,13 +337,11 @@ public class OTopologyManager extends OWatcher implements OTopologyEvents, ONetw
     this.notifyChange();
   }
 
-  public synchronized boolean waitForEnstablished(Optional<Long> timeout)
-      throws InterruptedException {
+  public boolean waitForEnstablished(Optional<Long> timeout) throws InterruptedException {
     return waitFor(timeout, this::isSelfEnstablished);
   }
 
-  public synchronized boolean waitNodeJoined(ONodeId node, Optional<Long> timeout)
-      throws InterruptedException {
+  public boolean waitNodeJoined(ONodeId node, Optional<Long> timeout) throws InterruptedException {
     return waitFor(timeout, () -> getMembers().contains(node));
   }
 
