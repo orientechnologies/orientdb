@@ -29,6 +29,7 @@ import com.orientechnologies.orient.core.id.ONodeId;
 import com.orientechnologies.orient.core.record.impl.ODocument;
 import com.orientechnologies.orient.distributed.ONodeConfig;
 import com.orientechnologies.orient.distributed.ONodeListenerConfig;
+import com.orientechnologies.orient.distributed.ONodeListenerConfig.Protocol;
 import com.orientechnologies.orient.distributed.context.coordination.dbs.ODatabasesTopology;
 import com.orientechnologies.orient.distributed.db.OrientDBDistributed;
 import com.orientechnologies.orient.server.OServer;
@@ -38,9 +39,11 @@ import com.orientechnologies.orient.server.distributed.ODistributedResponse;
 import com.orientechnologies.orient.server.distributed.config.OClusterConfiguration;
 import com.orientechnologies.orient.server.distributed.impl.task.OEnterpriseStatsTask;
 import com.orientechnologies.orient.server.network.OServerNetworkListener;
+import com.orientechnologies.orient.server.network.protocol.binary.ONetworkProtocolBinary;
 import com.orientechnologies.orient.server.network.protocol.http.OHttpRequest;
 import com.orientechnologies.orient.server.network.protocol.http.OHttpResponse;
 import com.orientechnologies.orient.server.network.protocol.http.OHttpUtils;
+import com.orientechnologies.orient.server.network.protocol.http.ONetworkProtocolHttpDb;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -374,9 +377,18 @@ public class OServerCommandDistributedManager extends OServerCommandDistributedS
 
       final List<ONodeListenerConfig> listeners = new ArrayList<>();
       for (OServerNetworkListener listener : server.getNetworkListeners()) {
-        listeners.add(
-            new ONodeListenerConfig(
-                listener.getProtocolType().getName(), listener.getListeningAddress(true)));
+        if (listener
+            .getProtocolType()
+            .getClassName()
+            .equals(ONetworkProtocolBinary.class.getName())) {
+          listeners.add(
+              new ONodeListenerConfig(Protocol.BINARY, listener.getListeningAddress(true)));
+        } else if (listener
+            .getProtocolType()
+            .getClassName()
+            .equals(ONetworkProtocolHttpDb.class.getName())) {
+          listeners.add(new ONodeListenerConfig(Protocol.HTTP, listener.getListeningAddress(true)));
+        }
       }
       member.setListeners(listeners);
       member.setDatabases(server.getAvailableStorageNames().keySet());

@@ -342,7 +342,7 @@ public class ODistributedPlugin implements OServerPlugin, ODistributedServerMana
     if (listeners == null) return null;
     String listenUrl = null;
     for (ONodeListenerConfig listener : listeners) {
-      if (listener.getProtocol().equals("ONetworkProtocolBinary")) {
+      if (listener.getProtocol().equals(ONodeListenerConfig.Protocol.BINARY)) {
         listenUrl = listener.getListen();
         break;
       }

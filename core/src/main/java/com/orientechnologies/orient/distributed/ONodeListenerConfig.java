@@ -5,10 +5,15 @@ import java.util.Map;
 
 public class ONodeListenerConfig {
 
-  private String protocol;
+  public enum Protocol {
+    BINARY,
+    HTTP,
+  }
+
+  private Protocol protocol;
   private String listen;
 
-  public ONodeListenerConfig(String protocol, String address) {
+  public ONodeListenerConfig(Protocol protocol, String address) {
     super();
     this.protocol = protocol;
     this.listen = address;
@@ -16,11 +21,11 @@ public class ONodeListenerConfig {
 
   public ONodeListenerConfig(Map<String, String> map) {
     super();
-    this.protocol = map.get("protocol");
+    this.protocol = Protocol.valueOf(map.get("protocol"));
     this.listen = map.get("listen");
   }
 
-  public String getProtocol() {
+  public Protocol getProtocol() {
     return protocol;
   }
 
@@ -32,13 +37,13 @@ public class ONodeListenerConfig {
     this.listen = listen;
   }
 
-  public void setProtocol(String protocol) {
+  public void setProtocol(Protocol protocol) {
     this.protocol = protocol;
   }
 
   public Map<String, String> toMap() {
     Map<String, String> map = new HashMap<>();
-    map.put("protocol", protocol);
+    map.put("protocol", protocol.name());
     map.put("listen", listen);
     return map;
   }

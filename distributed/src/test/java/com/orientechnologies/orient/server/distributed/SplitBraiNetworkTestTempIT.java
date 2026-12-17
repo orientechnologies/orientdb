@@ -216,7 +216,7 @@ public class SplitBraiNetworkTestTempIT extends AbstractHARemoveNode {
               public void onLocalNodeConfigurationRequest(ONodeConfig conf) {
                 List<ONodeListenerConfig> listeners = conf.getListeners();
                 for (ONodeListenerConfig map : listeners) {
-                  if (map.getProtocol().equalsIgnoreCase("ONetworkProtocolBinary")) {
+                  if (map.getProtocol().equals(ONodeListenerConfig.Protocol.BINARY)) {
                     final String listen = map.getListen();
                     final String[] parts = listen.split(":");
                     final int port = Integer.parseInt(parts[1]);
