@@ -64,7 +64,8 @@ public class ONodeConfigurationBuilder {
           quorum,
           tcpPort,
           multicastConfguration,
-          this.listeners);
+          this.listeners,
+          null);
     } else if (unicastConfiguration != null) {
       return new ONodeConfiguration(
           nodeName,
@@ -73,7 +74,8 @@ public class ONodeConfigurationBuilder {
           quorum,
           tcpPort,
           unicastConfiguration,
-          this.listeners);
+          this.listeners,
+          null);
     } else {
       // empty multicast as fallback... review...
       return new ONodeConfiguration(
@@ -83,7 +85,8 @@ public class ONodeConfigurationBuilder {
           quorum,
           tcpPort,
           new OMulticastConfguration(),
-          this.listeners);
+          this.listeners,
+          null);
     }
   }
 }

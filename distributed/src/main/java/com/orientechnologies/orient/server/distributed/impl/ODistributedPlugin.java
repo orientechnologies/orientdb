@@ -107,7 +107,7 @@ public class ODistributedPlugin implements OServerPlugin, ODistributedServerMana
     String contextName = clusterManager.getHazelcastConfig().getGroupConfig().getName();
     String contextPassword = clusterManager.getHazelcastConfig().getGroupConfig().getPassword();
     ((OrientDBDistributed) serverInstance.getDatabases())
-        .initDistributed(nodeName, contextName, 1, contextPassword);
+        .initDistributed(nodeName, contextName, 1, contextPassword, null);
   }
 
   @Override
@@ -149,7 +149,7 @@ public class ODistributedPlugin implements OServerPlugin, ODistributedServerMana
     String contextName = clusterManager.getHazelcastConfig().getGroupConfig().getName();
     String contextPassword = clusterManager.getHazelcastConfig().getGroupConfig().getPassword();
     ((OrientDBDistributed) serverInstance.getDatabases())
-        .initDistributed(nodeName, contextName, 1, contextPassword);
+        .initDistributed(nodeName, contextName, 1, contextPassword, null);
   }
 
   public File getDefaultDatabaseConfigFile() {

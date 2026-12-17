@@ -1,18 +1,23 @@
 package com.orientechnologies.orient.distributed.db;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.orientechnologies.common.util.OClassLoaderHelper;
+import com.orientechnologies.orient.core.config.OConfigNetworkDiscovery;
 import com.orientechnologies.orient.distributed.ONodeConfig;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ONetworkDiscoverManager {
 
-  private static final List<ONetworkDiscoveryPlugin<?>> plugins = loadPresentPlugins();
+  private static final Map<String, ONetworkDiscoveryPlugin<?>> plugins = loadPresentPlugins();
 
-  private static List<ONetworkDiscoveryPlugin<?>> loadPresentPlugins() {
-    var plugins = new ArrayList<ONetworkDiscoveryPlugin<?>>();
+  private static Map<String, ONetworkDiscoveryPlugin<?>> loadPresentPlugins() {
+    var plugins = new HashMap<String, ONetworkDiscoveryPlugin<?>>();
     OClassLoaderHelper.lookupProviderWithOrientClassLoader(ONetworkDiscoveryPlugin.class)
-        .forEachRemaining(plugins::add);
+        .forEachRemaining((x) -> plugins.put(x.getName(), x));
     return plugins;
   }
 
@@ -23,11 +28,21 @@ public class ONetworkDiscoverManager {
     this.discover = discover;
   }
 
-  public void start(ONodeConfig conf) {
-    for (var plugin : plugins) {
-      // TODO: provide config from paresed configuration
-      var handle = plugin.startDiscover(discover, conf, null);
-      handles.add(handle);
+  public void start(List<OConfigNetworkDiscovery> list, ONodeConfig conf) {
+    if (list != null) {
+      for (var modeConf : list) {
+        ONetworkDiscoveryPlugin plugin = plugins.get(modeConf.getMode());
+        ObjectMapper mapper = new ObjectMapper();
+        var reader = mapper.readerFor(plugin.getConfigClass());
+        try {
+          var pluginConf = reader.readValue(modeConf.getConfig());
+          var handle = plugin.startDiscover(discover, conf, pluginConf);
+          handles.add(handle);
+        } catch (IOException e) {
+          // TODO Auto-generated catch block
+          e.printStackTrace();
+        }
+      }
     }
   }
 

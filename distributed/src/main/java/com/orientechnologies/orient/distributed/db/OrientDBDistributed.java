@@ -9,6 +9,7 @@ import com.orientechnologies.common.thread.OThreadPoolExecutors;
 import com.orientechnologies.orient.core.OConstants;
 import com.orientechnologies.orient.core.Orient;
 import com.orientechnologies.orient.core.command.OCommandDistributedReplicateRequest;
+import com.orientechnologies.orient.core.config.OConfigNetworkDiscovery;
 import com.orientechnologies.orient.core.config.OGlobalConfiguration;
 import com.orientechnologies.orient.core.db.OCreateDatabaseParameters;
 import com.orientechnologies.orient.core.db.ODatabaseDocumentEmbeddedPooled;
@@ -214,11 +215,19 @@ public class OrientDBDistributed extends OrientDBEmbedded
 
   public void initDistributed(ONodeConfiguration config) {
     initDistributed(
-        config.getNodeName(), config.getGroupName(), config.getQuorum(), config.getGroupPassword());
+        config.getNodeName(),
+        config.getGroupName(),
+        config.getQuorum(),
+        config.getGroupPassword(),
+        config.getNetwork());
   }
 
   public void initDistributed(
-      String nodeName, String groupIdPar, int miminumQuorum, String password) {
+      String nodeName,
+      String groupIdPar,
+      int miminumQuorum,
+      String password,
+      List<OConfigNetworkDiscovery> list) {
     this.nodeName = nodeName;
     ONodeId nodeId = new ONodeId(nodeName);
     OGroupId groupId = new OGroupId(groupIdPar);
@@ -256,7 +265,7 @@ public class OrientDBDistributed extends OrientDBEmbedded
 
     this.nodeState.getOps().executeOnEnstablish(() -> execute(this::loadAllDatabases));
 
-    this.networkDiscoverManager.start(getLocalNodeConfiguration());
+    this.networkDiscoverManager.start(list, getLocalNodeConfiguration());
 
     var period = getContextConfigurations().distributedCheckHealthEvery();
     if (period <= 0) {

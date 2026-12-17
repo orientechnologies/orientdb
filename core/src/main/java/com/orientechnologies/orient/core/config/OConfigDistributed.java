@@ -2,6 +2,7 @@ package com.orientechnologies.orient.core.config;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
+import java.util.List;
 
 @JsonInclude(Include.NON_NULL)
 public class OConfigDistributed {
@@ -10,7 +11,7 @@ public class OConfigDistributed {
   private String key;
   private String node;
   private int networkMinimumQuorum = 1;
-  private OConfigDistributedTopology topology;
+  private List<OConfigNetworkDiscovery> network;
 
   public OConfigDistributed() {}
 
@@ -54,7 +55,11 @@ public class OConfigDistributed {
     return node;
   }
 
-  public OConfigDistributedTopology getTopology() {
-    return topology;
+  public List<OConfigNetworkDiscovery> getNetwork() {
+    return network;
+  }
+
+  public void setDiscovery(List<OConfigNetworkDiscovery> discovery) {
+    this.network = discovery;
   }
 }
