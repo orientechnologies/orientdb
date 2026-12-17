@@ -246,7 +246,7 @@ public class OrientDBDistributed extends OrientDBEmbedded
     this.nodeState.getOps().executeOnEnstablish(() -> execute(this::loadAllDatabases));
 
     var period = getContextConfigurations().distributedCheckHealthEvery();
-    if (period >= 0) {
+    if (period <= 0) {
       logger.warn("invalid value for health check period using default value");
       period = 10000l;
     }
