@@ -1375,6 +1375,11 @@ public class OrientDBDistributed extends OrientDBEmbedded
     closeRemoteServer(getNodeId(node));
   }
 
+  @Override
+  public void nodeLeft(ONodeId node) {
+    closeRemoteServer(node);
+  }
+
   public void closeRemoteServer(ONodeId node) {
     if (remoteServerManager != null) {
       remoteServerManager.closeRemoteServer(node);

@@ -1,0 +1,2 @@
+com.orientechnologies.orient.server.distributed.discovery.ONetworkDiscoveryStatic
+com.orientechnologies.orient.server.distributed.discovery.ONetworkDiscoveryHazelcast

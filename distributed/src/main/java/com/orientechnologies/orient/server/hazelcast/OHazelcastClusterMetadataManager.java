@@ -22,12 +22,12 @@ import com.orientechnologies.common.parser.OSystemVariableResolver;
 import com.orientechnologies.common.util.OCallableNoParamNoReturn;
 import com.orientechnologies.common.util.OCallableUtils;
 import com.orientechnologies.orient.core.db.OCancellableTimer;
-import com.orientechnologies.orient.core.db.OrientDBInternal;
 import com.orientechnologies.orient.core.id.ONodeId;
 import com.orientechnologies.orient.core.record.impl.ODocument;
 import com.orientechnologies.orient.distributed.ONodeConfig;
+import com.orientechnologies.orient.distributed.db.ODiscoveryHandle;
+import com.orientechnologies.orient.distributed.db.ONetworkDiscover;
 import com.orientechnologies.orient.distributed.db.OrientDBDistributed;
-import com.orientechnologies.orient.server.OServer;
 import com.orientechnologies.orient.server.distributed.ODistributedException;
 import com.orientechnologies.orient.server.distributed.ODistributedStartupException;
 import com.orientechnologies.orient.server.distributed.OLoggerDistributed;
@@ -40,7 +40,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 public class OHazelcastClusterMetadataManager
-    implements MembershipListener, EntryListener<String, Object>, LifecycleListener {
+    implements MembershipListener,
+        EntryListener<String, Object>,
+        LifecycleListener,
+        ODiscoveryHandle {
   private static final OLoggerDistributed logger =
       OLoggerDistributed.logger(OHazelcastClusterMetadataManager.class);
 
@@ -64,18 +67,17 @@ public class OHazelcastClusterMetadataManager
   private String nodeUuid;
 
   private String nodeName = null;
-  private OServer serverInstance;
+  private ONodeId current;
 
-  private final ODistributedPlugin distributedPlugin;
+  private final ONetworkDiscover discover;
 
-  public OHazelcastClusterMetadataManager(ODistributedPlugin distributedPlugin) {
-    this.distributedPlugin = distributedPlugin;
+  public OHazelcastClusterMetadataManager(ONetworkDiscover discover, ONodeId current) {
+    this.discover = discover;
   }
 
-  public void configHazelcastPlugin(OServer server, String hazelcastFile, String nodeName)
+  public void configHazelcastPlugin(String hazelcastFile, String nodeName)
       throws FileNotFoundException {
     this.nodeName = nodeName;
-    this.serverInstance = server;
     hazelcastConfigFile = OSystemVariableResolver.resolveSystemVariables(hazelcastFile);
     hazelcastConfigFile = OFileUtils.getPath(hazelcastConfigFile);
     // If hazelcastConfig is null, use the file system XML config.
@@ -93,9 +95,7 @@ public class OHazelcastClusterMetadataManager
   }
 
   public void startupHazelcastPlugin() throws IOException, InterruptedException {
-    OrientDBDistributed ctx = (OrientDBDistributed) serverInstance.getDatabases();
     final String localNodeName = nodeName;
-    final ONodeId localNodeId = serverInstance.getNodeId();
 
     activeNodes.clear();
     activeNodesNamesByUuid.clear();
@@ -110,9 +110,9 @@ public class OHazelcastClusterMetadataManager
 
     logger.info("Starting distributed server '%s' (hzID=%s)...", localNodeName, nodeUuid);
 
-    activeNodes.put(localNodeId, hazelcastInstance.getCluster().getLocalMember());
-    activeNodesNamesByUuid.put(nodeUuid, localNodeId);
-    activeNodesUuidByName.put(localNodeId, nodeUuid);
+    activeNodes.put(current, hazelcastInstance.getCluster().getLocalMember());
+    activeNodesNamesByUuid.put(nodeUuid, current);
+    activeNodesUuidByName.put(current, nodeUuid);
 
     configurationMap = new OHazelcastDistributedMap(hazelcastInstance);
 
@@ -131,7 +131,7 @@ public class OHazelcastClusterMetadataManager
 
     for (String n : node2Remove) configurationMap.removeNode(n);
 
-    configurationMap.putNodeConfig(nodeUuid, ctx.getLocalNodeConfiguration());
+    configurationMap.putNodeConfig(nodeUuid, discover.getLocalNodeConfiguration());
 
     // REGISTER CURRENT NODES
     for (Member m : hazelcastInstance.getCluster().getMembers()) {
@@ -158,7 +158,8 @@ public class OHazelcastClusterMetadataManager
 
     publishLocalNodeConfiguration();
 
-    final long delay = serverInstance.getContextConfiguration().distributedPublishNodeStatusEvery();
+    OrientDBDistributed ctx = (OrientDBDistributed) discover;
+    final long delay = ctx.getContextConfigurations().distributedPublishNodeStatusEvery();
     if (delay > 0) {
       publishLocalNodeConfigurationTask =
           ctx.periodicExecute(this::publishLocalNodeConfiguration, delay);
@@ -167,8 +168,7 @@ public class OHazelcastClusterMetadataManager
 
   protected void publishLocalNodeConfiguration() {
     try {
-      final ONodeConfig cfg =
-          ((OrientDBDistributed) serverInstance.getDatabases()).getLocalNodeConfiguration();
+      final ONodeConfig cfg = discover.getLocalNodeConfiguration();
       configurationMap.putNodeConfig(nodeUuid, cfg);
     } catch (Exception e) {
       logger.errorNode(nodeName, "Error on publishing local server configuration", e);
@@ -261,23 +261,23 @@ public class OHazelcastClusterMetadataManager
       if (OHazelcastDistributedMap.isNodeConfigKey(key)) {
         if (!iEvent.getMember().equals(hazelcastInstance.getCluster().getLocalMember())) {
           var cfg = new ONodeConfig((ODocument) iEvent.getValue());
-          var joinedNodeName = cfg.getNodeId();
+          var joinedNodeId = cfg.getNodeId();
 
-          if (this.serverInstance.getNodeId().equals(joinedNodeName)) {
+          if (current.equals(joinedNodeId)) {
             logger.errorIn(
-                joinedNodeName.getNode(),
+                joinedNodeId.getNode(),
                 cfg.getNodeId().getNode(),
                 "Found a new node (%s) with the same name as current: '%s'. "
                     + "The node has been excluded. Change the name in its"
                     + " config/orientdb-dserver-config.xml file",
                 iEvent.getMember(),
-                joinedNodeName);
+                joinedNodeId);
 
             throw new ODistributedException(
                 "Found a new node ("
                     + iEvent.getMember().toString()
                     + ") with the same name as current: '"
-                    + joinedNodeName
+                    + joinedNodeId
                     + "'. The node has been excluded. Change the name in its"
                     + " config/orientdb-dserver-config.xml file");
           }
@@ -323,9 +323,7 @@ public class OHazelcastClusterMetadataManager
         activeNodes.remove(eventNodeName);
         activeNodesNamesByUuid.remove(iEvent.getMember().getUuid());
         activeNodesUuidByName.remove(eventNodeName);
-        distributedPlugin.onServerRemoved(eventNodeName);
-
-        distributedPlugin.dumpServersStatus();
+        discover.nodeLeft(eventNodeName);
       }
     } catch (HazelcastInstanceNotActiveException | RetryableHazelcastException e) {
       logger.error("Hazelcast is not running", e);
@@ -347,7 +345,7 @@ public class OHazelcastClusterMetadataManager
 
   @Override
   public void memberAdded(final MembershipEvent iEvent) {
-    OrientDBInternal ctx = serverInstance.getDatabases();
+    OrientDBDistributed ctx = (OrientDBDistributed) discover;
     ctx.execute(
         () -> {
           if (hazelcastInstance == null || !hazelcastInstance.getLifecycleService().isRunning())
@@ -378,10 +376,9 @@ public class OHazelcastClusterMetadataManager
 
       activeNodesNamesByUuid.remove(oldUuid);
       configurationMap.removeNode(oldUuid);
-      var nodeID = serverInstance.getNodeId();
-      activeNodes.put(nodeID, hazelcastInstance.getCluster().getLocalMember());
-      activeNodesNamesByUuid.put(nodeUuid, nodeID);
-      activeNodesUuidByName.put(nodeID, nodeUuid);
+      activeNodes.put(current, hazelcastInstance.getCluster().getLocalMember());
+      activeNodesNamesByUuid.put(nodeUuid, current);
+      activeNodesUuidByName.put(current, nodeUuid);
 
       publishLocalNodeConfiguration();
     }
@@ -414,7 +411,7 @@ public class OHazelcastClusterMetadataManager
       activeNodesNamesByUuid.put(member.getUuid(), joinedNodeName);
       activeNodesUuidByName.put(joinedNodeName, member.getUuid());
 
-      distributedPlugin.onNodeJoined(joinedNodeName, url);
+      discover.connected(url);
     }
   }
 
@@ -423,7 +420,7 @@ public class OHazelcastClusterMetadataManager
 
     if (nodeUuid.equals(iMember.getUuid()))
       // LOCAL NODE (NOT YET NAMED)
-      return distributedPlugin.getServerInstance().getNodeId();
+      return current;
 
     final ONodeId name = activeNodesNamesByUuid.get(iMember.getUuid());
     if (name != null) return name;
@@ -432,5 +429,11 @@ public class OHazelcastClusterMetadataManager
     if (cfg != null) return cfg.getNodeId();
 
     return null;
+  }
+
+  @Override
+  public void shutdown() {
+    prepareHazelcastPluginShutdown();
+    hazelcastPluginShutdown();
   }
 }

@@ -36,7 +36,7 @@ public class ONetworkDiscoverManager {
         var reader = mapper.readerFor(plugin.getConfigClass());
         try {
           var pluginConf = reader.readValue(modeConf.getConfig());
-          var handle = plugin.startDiscover(discover, conf, pluginConf);
+          var handle = plugin.startDiscover(discover, pluginConf);
           handles.add(handle);
         } catch (IOException e) {
           // TODO Auto-generated catch block

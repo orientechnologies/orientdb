@@ -82,15 +82,15 @@ public class ODistributedPlugin implements OServerPlugin, ODistributedServerMana
   private OCancellableTimer haStatsTask = null;
   protected OSignalHandler.OSignalListener signalListener;
 
-  private final OHazelcastClusterMetadataManager clusterManager;
+  private OHazelcastClusterMetadataManager clusterManager;
 
-  public ODistributedPlugin() {
-    clusterManager = new OHazelcastClusterMetadataManager(this);
-  }
+  public ODistributedPlugin() {}
 
   public ODistributedPlugin(OServer context, ODistributedPluginConfig config) {
     serverInstance = context;
-    clusterManager = new OHazelcastClusterMetadataManager(this);
+    clusterManager =
+        new OHazelcastClusterMetadataManager(
+            (OrientDBDistributed) serverInstance.getDatabases(), context.getNodeId());
     nodeName = config.getNodeName();
     if (nodeName.contains("."))
       throw new OConfigurationException(
@@ -99,7 +99,7 @@ public class ODistributedPlugin implements OServerPlugin, ODistributedServerMana
 
     setDefaultDatabaseConfigFile(config.getConfig());
     try {
-      clusterManager.configHazelcastPlugin(context, config.getHazelcast(), nodeName);
+      clusterManager.configHazelcastPlugin(config.getHazelcast(), nodeName);
     } catch (FileNotFoundException e) {
       throw OException.wrapException(
           new ODatabaseException("Error loading hazelcast configuration"), e);
@@ -113,6 +113,9 @@ public class ODistributedPlugin implements OServerPlugin, ODistributedServerMana
   @Override
   public void config(OServer oServer, OServerParameterConfiguration[] iParams) {
     serverInstance = oServer;
+    clusterManager =
+        new OHazelcastClusterMetadataManager(
+            (OrientDBDistributed) serverInstance.getDatabases(), oServer.getNodeId());
     oServer.setVariable("ODistributedAbstractPlugin", this);
 
     for (OServerParameterConfiguration param : iParams) {
@@ -141,7 +144,7 @@ public class ODistributedPlugin implements OServerPlugin, ODistributedServerMana
           hazelcastFile = param.getValue();
         }
       }
-      clusterManager.configHazelcastPlugin(oServer, hazelcastFile, nodeName);
+      clusterManager.configHazelcastPlugin(hazelcastFile, nodeName);
     } catch (FileNotFoundException e) {
       throw OException.wrapException(
           new ODatabaseException("Error loading hazelcast configuration"), e);
