@@ -44,14 +44,13 @@ public class OImportRequest implements OBinaryRequest<OImportResponse> {
     options = channel.readString();
     name = channel.readString();
     File file = File.createTempFile("import", name);
-    FileOutputStream output = new FileOutputStream(file);
-    byte[] bytes;
-    while ((bytes = channel.readBytes()) != null) {
-      output.write(bytes);
+    try (FileOutputStream output = new FileOutputStream(file)) {
+      byte[] bytes;
+      while ((bytes = channel.readBytes()) != null) {
+        output.write(bytes);
+      }
     }
-    output.close();
 
-    // This may not be closed, to double check
     imporPath = file.getAbsolutePath();
   }
 

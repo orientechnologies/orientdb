@@ -182,7 +182,7 @@ public abstract class OAbstractScriptExecutor implements OScriptExecutor {
                     currentLine.substring(
                         Math.min(pos + "function".length() + 1, currentLine.length())),
                     " \r\n\t");
-            if (words.length > 0 && words[0] != "(") lastFunctionName = words[0];
+            if (words.length > 0 && !words[0].equals("(")) lastFunctionName = words[0];
           }
 
           if (currentLineNumber == errorLineNumber)
