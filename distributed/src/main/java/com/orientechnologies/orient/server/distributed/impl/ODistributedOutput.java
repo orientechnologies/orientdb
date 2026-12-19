@@ -496,8 +496,9 @@ public class ODistributedOutput {
       final ODistributedPlugin manager, final String db) {
     final List<ODocument> rows = new ArrayList<ODocument>();
 
+    var database = manager.getDatabase(db);
     Map<ODistributedRequestId, ODistributedTxContext> activeTxContexts =
-        manager.getDatabase(db).getActiveTxContexts();
+        database == null ? null : database.getActiveTxContexts();
 
     if (activeTxContexts != null) {
       for (Map.Entry<ODistributedRequestId, ODistributedTxContext> entries :
