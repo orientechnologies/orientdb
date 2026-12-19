@@ -31,6 +31,9 @@ public class ORetryInfo {
     this.retryCount++;
     if (isFinished()) {
       return Optional.empty();
+    } else if (this.delay <= 0) {
+      // 0 means no delay between retries
+      return Optional.of(0);
     } else {
       int delay = random.nextInt(this.delay * retryCount);
       return Optional.of(delay);
