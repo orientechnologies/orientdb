@@ -237,6 +237,11 @@ public class OrientDBDistributed extends OrientDBEmbedded
           public boolean isNodeAvailable(ONodeId node) {
             return false;
           }
+
+          @Override
+          public void networkConnected(ONodeId node, String url) {
+            sendFirstConnect(node);
+          }
         };
 
     this.remoteServerManager =
@@ -1076,12 +1081,11 @@ public class OrientDBDistributed extends OrientDBEmbedded
     retryOperation(new ODiscoverActionRetryOperation(action, state));
   }
 
-  public void connected(ONodeId node, String url) {
+  public void connected(String url) {
     try {
-      connectRemoteServer(node, url);
-      sendFirstConnect(node);
+      connectRemoteServer(url);
     } catch (IOException e) {
-      logger.warn("failing to connect to remote node %s", node.getNode(), e);
+      logger.warn("failing to connect to remote host with address:'%s'", url, e);
     }
   }
 
@@ -1373,9 +1377,9 @@ public class OrientDBDistributed extends OrientDBEmbedded
     return getRemoteServer(getNodeId(rNodeName));
   }
 
-  public ORemoteServerController connectRemoteServer(ONodeId node, String url) throws IOException {
+  public ORemoteServerController connectRemoteServer(String url) throws IOException {
     if (remoteServerManager != null) {
-      return remoteServerManager.connectRemoteServer(node, url);
+      return remoteServerManager.connectRemoteServer(url);
     } else {
       logger.warn("failed to connect server manager not initialized");
     }

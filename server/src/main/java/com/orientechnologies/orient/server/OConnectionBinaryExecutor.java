@@ -1675,7 +1675,8 @@ public final class OConnectionBinaryExecutor implements OBinaryRequestExecutor {
       byte[] token =
           server.getTokenHandler().getSignedBinaryToken(null, null, connection.getData());
 
-      return new ODistributedConnectResponse(connection.getId(), token, chosenProtocolVersion);
+      return new ODistributedConnectResponse(
+          connection.getId(), token, chosenProtocolVersion, server.getNodeId());
     }
   }
 

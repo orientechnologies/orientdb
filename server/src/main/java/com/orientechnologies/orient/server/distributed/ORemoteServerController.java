@@ -31,8 +31,6 @@ import java.util.concurrent.ExecutorService;
  * @author Luca Garulli (l.garulli--(at)--orientdb.com)
  */
 public class ORemoteServerController {
-  private static final OLoggerDistributed logger =
-      OLoggerDistributed.logger(ORemoteServerController.class);
   public static final int CURRENT_PROTOCOL_VERSION = 2;
   public static final int MIN_SUPPORTED_PROTOCOL_VERSION = 2;
 
@@ -45,7 +43,6 @@ public class ORemoteServerController {
   public ORemoteServerController(
       final ORemoteServerAvailabilityCheck check,
       final ONodeId local,
-      final ONodeId remote,
       final String url,
       final String user,
       final String passwd,
@@ -53,16 +50,13 @@ public class ORemoteServerController {
     if (user == null) throw new IllegalArgumentException("User is null");
     if (passwd == null) throw new IllegalArgumentException("Password is null");
 
-    logger.debugOut(
-        local.getNode(), remote.getNode(), "Creating remote channel(s) to distributed server...");
-
     int requestCannelCount = OConfiguration.global().distributedRequestChannels();
     int responseCannelCount = OConfiguration.global().distributedResponseChannels();
     requestChannels = new ORemoteServerChannel[requestCannelCount];
     for (int i = 0; i < requestChannels.length; ++i) {
       var channel =
           new ORemoteServerChannel(
-              check, local, remote, url, user, passwd, CURRENT_PROTOCOL_VERSION, executor);
+              check, local, url, user, passwd, CURRENT_PROTOCOL_VERSION, executor);
       channel.connect();
       requestChannels[i] = channel;
     }
@@ -71,7 +65,7 @@ public class ORemoteServerController {
     for (int i = 0; i < responseChannels.length; ++i) {
       var channel =
           new ORemoteServerChannel(
-              check, local, remote, url, user, passwd, CURRENT_PROTOCOL_VERSION, executor);
+              check, local, url, user, passwd, CURRENT_PROTOCOL_VERSION, executor);
       channel.connect();
       responseChannels[i] = channel;
     }
@@ -125,5 +119,13 @@ public class ORemoteServerController {
       idx = requestChannelIndex % requestChannels.length;
     }
     requestChannels[idx].sendBinaryRequest(request);
+  }
+
+  public String getHost() {
+    return requestChannels[0].getUrl();
+  }
+
+  public ONodeId getRemoteNodeId() {
+    return requestChannels[0].getRemoteNodeId();
   }
 }

@@ -63,7 +63,7 @@ public class ORemoteServerChannel {
   private final int remotePort;
   private final String userName;
   private final String userPassword;
-  private final ONodeId server;
+  private ONodeId remoteNodeId;
   private OChannelBinarySynchClient channel;
   private int protocolVersion;
   private final ONodeId localNode;
@@ -85,7 +85,6 @@ public class ORemoteServerChannel {
   public ORemoteServerChannel(
       final ORemoteServerAvailabilityCheck check,
       final ONodeId localNode,
-      final ONodeId iServer,
       final String iURL,
       final String user,
       final String passwd,
@@ -93,7 +92,6 @@ public class ORemoteServerChannel {
       ExecutorService exec) {
     this.check = check;
     this.localNode = localNode;
-    this.server = iServer;
     this.url = iURL;
     this.userName = user;
     this.userPassword = passwd;
@@ -174,7 +172,7 @@ public class ORemoteServerChannel {
             networkOperation(operationId, operation, errorMessage, MAX_RETRY, true);
           });
     } catch (RejectedExecutionException e) {
-      check.nodeDisconnected(server);
+      check.nodeDisconnected(remoteNodeId);
     }
   }
 
@@ -245,7 +243,8 @@ public class ORemoteServerChannel {
 
           // SET THE PROTOCOL TO THE MINIMUM NUMBER TO SUPPORT BACKWARD COMPATIBILITY
           protocolVersion = response.getDistributedProtocolVersion();
-
+          remoteNodeId = response.getNodeId();
+          this.check.networkConnected(remoteNodeId, url);
           return null;
         },
         "Cannot connect to the remote server '" + url + "'",
@@ -315,7 +314,7 @@ public class ORemoteServerChannel {
 
         if (!autoReconnect) break;
 
-        if (!check.isNodeAvailable(server)) break;
+        if (!check.isNodeAvailable(remoteNodeId)) break;
 
         if (retry > 1) {
           try {
@@ -343,8 +342,8 @@ public class ORemoteServerChannel {
     return null;
   }
 
-  public ONodeId getServer() {
-    return server;
+  public ONodeId getRemoteNodeId() {
+    return remoteNodeId;
   }
 
   public Date getCreatedOn() {
@@ -357,19 +356,19 @@ public class ORemoteServerChannel {
     if (totalConsecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
       logger.warnOut(
           localNode.getNode(),
-          server.getNode(),
+          remoteNodeId.getNode(),
           "Reached %d consecutive errors on connection, remove the server '%s' from the cluster",
           totalConsecutiveErrors,
-          server);
+          remoteNodeId);
 
       try {
-        check.nodeDisconnected(server);
+        check.nodeDisconnected(remoteNodeId);
       } catch (Exception e) {
         logger.warnOut(
             localNode.getNode(),
-            server.getNode(),
+            remoteNodeId.getNode(),
             "Error on removing server '%s' from the cluster",
-            server);
+            remoteNodeId);
       }
     }
   }
@@ -500,5 +499,9 @@ public class ORemoteServerChannel {
       }
 
     return rootException;
+  }
+
+  public String getUrl() {
+    return url;
   }
 }

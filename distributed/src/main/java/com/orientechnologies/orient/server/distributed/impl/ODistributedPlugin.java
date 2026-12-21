@@ -382,7 +382,7 @@ public class ODistributedPlugin implements OServerPlugin, ODistributedServerMana
   }
 
   public void onNodeJoined(ONodeId joinedNodeId, String url) {
-    ((OrientDBDistributed) serverInstance.getDatabases()).connected(joinedNodeId, url);
+    ((OrientDBDistributed) serverInstance.getDatabases()).connected(url);
 
     // FORCE THE ALIGNMENT FOR ALL THE ONLINE DATABASES AFTER THE JOIN ONLY IF AUTO-DEPLOY IS SET
     dumpServersStatus();

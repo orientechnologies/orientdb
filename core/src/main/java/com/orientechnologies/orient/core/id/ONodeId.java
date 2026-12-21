@@ -3,6 +3,8 @@ package com.orientechnologies.orient.core.id;
 import com.orientechnologies.orient.core.record.OElement;
 import com.orientechnologies.orient.core.record.impl.ODocument;
 import com.orientechnologies.orient.core.sql.executor.OResult;
+import com.orientechnologies.orient.enterprise.channel.binary.OChannelDataInput;
+import com.orientechnologies.orient.enterprise.channel.binary.OChannelDataOutput;
 import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
@@ -28,6 +30,15 @@ public class ONodeId implements Comparable<ONodeId> {
 
   public void writeNetwork(DataOutput out) throws IOException {
     out.writeUTF(node);
+  }
+
+  public static ONodeId readNetworkChannel(OChannelDataInput input) throws IOException {
+    String node = input.readString();
+    return new ONodeId(node);
+  }
+
+  public void writeNetworkChannel(OChannelDataOutput out) throws IOException {
+    out.writeString(node);
   }
 
   @Override

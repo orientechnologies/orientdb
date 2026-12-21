@@ -15,11 +15,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ExecutorService;
 
-public class ORemoteServerManager {
+public class ORemoteServerManager implements ORemoteServerAvailabilityCheck {
 
   private final ConcurrentMap<ONodeId, ORemoteServerController> remoteServers =
       new ConcurrentHashMap<>();
   private final ConcurrentMap<ONodeId, ORemoteAddress> remoteAddresses = new ConcurrentHashMap<>();
+  private final ConcurrentMap<String, ORemoteServerController> remoteServerByAddress =
+      new ConcurrentHashMap<>();
   protected ORemoteTaskFactoryManager taskFactoryManager = new ORemoteTaskFactoryManagerImpl(this);
 
   private final ONodeId local;
@@ -45,27 +47,28 @@ public class ORemoteServerManager {
     return remoteServers.get(rNodeName);
   }
 
-  public ORemoteServerController connectRemoteServer(final ONodeId rNodeName, String host)
-      throws IOException {
-    // OK
-    final ORemoteServerController remoteServer =
-        remoteServers.computeIfAbsent(
-            rNodeName,
-            (node) -> {
-              return new ORemoteServerController(
-                  check, local, node, host, user, password, executor);
+  public ORemoteServerController connectRemoteServer(String host) throws IOException {
+    var remote =
+        remoteServerByAddress.computeIfAbsent(
+            host,
+            (h) -> {
+              return new ORemoteServerController(this, local, host, user, password, executor);
             });
-    return remoteServer;
+    return remote;
   }
 
   public void closeRemoteServer(final ONodeId node) {
     final ORemoteServerController c = remoteServers.remove(node);
-    if (c != null) c.close();
+    if (c != null) {
+      remoteServerByAddress.remove(c.getHost());
+      c.close();
+    }
   }
 
   public void closeAll() {
     for (ORemoteServerController server : remoteServers.values()) server.close();
     remoteServers.clear();
+    remoteServerByAddress.clear();
   }
 
   public void registerRemoteAddresses(ONodeId nodeId, List<ONodeInfoListener> listeners) {
@@ -80,5 +83,25 @@ public class ORemoteServerManager {
 
   public ORemoteTaskFactoryManager getTaskFactoryManager() {
     return taskFactoryManager;
+  }
+
+  @Override
+  public boolean isNodeAvailable(ONodeId node) {
+    return check.isNodeAvailable(node);
+  }
+
+  @Override
+  public void networkConnected(ONodeId node, String url) {
+    remoteServers.computeIfAbsent(
+        node,
+        (n) -> {
+          return remoteServerByAddress.get(url);
+        });
+    check.networkConnected(node, url);
+  }
+
+  @Override
+  public void nodeDisconnected(ONodeId node) {
+    check.nodeDisconnected(node);
   }
 }

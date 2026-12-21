@@ -1,6 +1,7 @@
 package com.orientechnologies.orient.client.remote.message;
 
 import com.orientechnologies.orient.client.remote.OBinaryResponse;
+import com.orientechnologies.orient.core.id.ONodeId;
 import com.orientechnologies.orient.core.serialization.serializer.record.ORecordSerializer;
 import com.orientechnologies.orient.enterprise.channel.binary.OChannelDataInput;
 import com.orientechnologies.orient.enterprise.channel.binary.OChannelDataOutput;
@@ -12,11 +13,14 @@ public class ODistributedConnectResponse implements OBinaryResponse {
   private int sessionId;
   private byte[] token;
   private int distributedProtocolVersion;
+  private ONodeId nodeId;
 
-  public ODistributedConnectResponse(int sessionId, byte[] token, int distributedProtocolVersion) {
+  public ODistributedConnectResponse(
+      int sessionId, byte[] token, int distributedProtocolVersion, ONodeId nodeId) {
     this.sessionId = sessionId;
     this.token = token;
     this.distributedProtocolVersion = distributedProtocolVersion;
+    this.nodeId = nodeId;
   }
 
   public ODistributedConnectResponse() {}
@@ -27,6 +31,7 @@ public class ODistributedConnectResponse implements OBinaryResponse {
     channel.writeInt(sessionId);
     channel.writeInt(distributedProtocolVersion);
     channel.writeBytes(token);
+    nodeId.writeNetworkChannel(channel);
   }
 
   @Override
@@ -34,6 +39,7 @@ public class ODistributedConnectResponse implements OBinaryResponse {
     this.sessionId = network.readInt();
     distributedProtocolVersion = network.readInt();
     token = network.readBytes();
+    nodeId = ONodeId.readNetworkChannel(network);
   }
 
   public int getDistributedProtocolVersion() {
@@ -46,5 +52,9 @@ public class ODistributedConnectResponse implements OBinaryResponse {
 
   public byte[] getToken() {
     return token;
+  }
+
+  public ONodeId getNodeId() {
+    return nodeId;
   }
 }
