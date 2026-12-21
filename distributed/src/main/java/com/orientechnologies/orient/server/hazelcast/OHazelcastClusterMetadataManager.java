@@ -73,6 +73,7 @@ public class OHazelcastClusterMetadataManager
 
   public OHazelcastClusterMetadataManager(ONetworkDiscover discover, ONodeId current) {
     this.discover = discover;
+    this.current = current;
   }
 
   public void configHazelcastPlugin(String hazelcastFile, String nodeName)

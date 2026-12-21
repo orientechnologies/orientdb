@@ -3,7 +3,6 @@ package com.orientechnologies.orient.distributed.db;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.orientechnologies.common.util.OClassLoaderHelper;
 import com.orientechnologies.orient.core.config.OConfigNetworkDiscovery;
-import com.orientechnologies.orient.distributed.ONodeConfig;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,7 +27,7 @@ public class ONetworkDiscoverManager {
     this.discover = discover;
   }
 
-  public void start(List<OConfigNetworkDiscovery> list, ONodeConfig conf) {
+  public void start(List<OConfigNetworkDiscovery> list) {
     if (list != null) {
       for (var modeConf : list) {
         ONetworkDiscoveryPlugin plugin = plugins.get(modeConf.getMode());

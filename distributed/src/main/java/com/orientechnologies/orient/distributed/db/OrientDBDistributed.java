@@ -265,7 +265,7 @@ public class OrientDBDistributed extends OrientDBEmbedded
 
     this.nodeState.getOps().executeOnEnstablish(() -> execute(this::loadAllDatabases));
 
-    this.networkDiscoverManager.start(list, getLocalNodeConfiguration());
+    this.networkDiscoverManager.start(list);
 
     var period = getContextConfigurations().distributedCheckHealthEvery();
     if (period <= 0) {
@@ -1987,7 +1987,9 @@ public class OrientDBDistributed extends OrientDBEmbedded
     nodeCfg.setVersion(OConstants.getRawVersion());
     nodeCfg.setStartedOn(new Date(bootTime));
     nodeCfg.setStatus(getNodeState().getOps().getNetworkTopology().getState().toString());
-    nodeCfg.setConnections(server.getClientConnectionManager().getTotal());
+    if (server != null) {
+      nodeCfg.setConnections(server.getClientConnectionManager().getTotal());
+    }
 
     List<ONodeListenerConfig> listeners = new ArrayList<>();
     for (OServerNetworkListener listener : server.getNetworkListeners()) {
