@@ -1,6 +1,7 @@
 package com.orientechnologies.orient.distributed.db;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.orientechnologies.common.log.OLogger;
 import com.orientechnologies.common.util.OClassLoaderHelper;
 import com.orientechnologies.orient.core.config.OConfigNetworkDiscovery;
 import java.io.IOException;
@@ -10,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 
 public class ONetworkDiscoverManager {
+
+  private static final OLogger logger = OLogger.get(ONetworkDiscoverManager.class);
 
   private static final Map<String, ONetworkDiscoveryPlugin<?>> plugins = loadPresentPlugins();
 
@@ -38,8 +41,7 @@ public class ONetworkDiscoverManager {
           var handle = plugin.startDiscover(discover, pluginConf);
           handles.add(handle);
         } catch (IOException e) {
-          // TODO Auto-generated catch block
-          e.printStackTrace();
+          logger.error("Error starting network discover plugin %s ", e, modeConf.getMode());
         }
       }
     }

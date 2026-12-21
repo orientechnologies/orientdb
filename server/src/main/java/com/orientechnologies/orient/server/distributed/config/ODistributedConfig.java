@@ -109,7 +109,8 @@ public class ODistributedConfig {
         .setNodeName(distributed.getNode())
         .setQuorum(distributed.getNetworkMinimumQuorum())
         .setGroupName(distributed.getGroup())
-        .setGroupPassword(distributed.getKey());
+        .setGroupPassword(distributed.getKey())
+        .setNetwork(distributed.getNetwork());
 
     var listenerBuilder = OLocalBinaryListenersConfig.builder();
     for (var listener : configuration.getListeners()) {

@@ -1,5 +1,7 @@
 package com.orientechnologies.orient.core.db.config;
 
+import com.orientechnologies.orient.core.config.OConfigNetworkDiscovery;
+import java.util.List;
 import java.util.UUID;
 
 public class ONodeConfigurationBuilder {
@@ -12,6 +14,7 @@ public class ONodeConfigurationBuilder {
   private OMulticastConfguration multicastConfguration;
   private OUDPUnicastConfiguration unicastConfiguration;
   private OLocalBinaryListenersConfig listeners;
+  private List<OConfigNetworkDiscovery> network;
 
   protected ONodeConfigurationBuilder() {}
 
@@ -55,6 +58,11 @@ public class ONodeConfigurationBuilder {
     return this;
   }
 
+  public ONodeConfigurationBuilder setNetwork(List<OConfigNetworkDiscovery> network) {
+    this.network = network;
+    return this;
+  }
+
   public ONodeConfiguration build() {
     if (multicastConfguration != null) {
       return new ONodeConfiguration(
@@ -64,8 +72,8 @@ public class ONodeConfigurationBuilder {
           quorum,
           tcpPort,
           multicastConfguration,
-          this.listeners,
-          null);
+          listeners,
+          network);
     } else if (unicastConfiguration != null) {
       return new ONodeConfiguration(
           nodeName,
@@ -74,8 +82,8 @@ public class ONodeConfigurationBuilder {
           quorum,
           tcpPort,
           unicastConfiguration,
-          this.listeners,
-          null);
+          listeners,
+          network);
     } else {
       // empty multicast as fallback... review...
       return new ONodeConfiguration(
@@ -85,8 +93,8 @@ public class ONodeConfigurationBuilder {
           quorum,
           tcpPort,
           new OMulticastConfguration(),
-          this.listeners,
-          null);
+          listeners,
+          network);
     }
   }
 }

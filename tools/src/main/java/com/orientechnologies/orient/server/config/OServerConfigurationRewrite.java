@@ -10,6 +10,7 @@ import com.orientechnologies.orient.core.config.OConfigAuthenticator;
 import com.orientechnologies.orient.core.config.OConfigCommand;
 import com.orientechnologies.orient.core.config.OConfigDistributed;
 import com.orientechnologies.orient.core.config.OConfigNetwork;
+import com.orientechnologies.orient.core.config.OConfigNetworkDiscovery;
 import com.orientechnologies.orient.core.config.OConfigNetworkTls;
 import com.orientechnologies.orient.core.config.OConfigPasswordValidator;
 import com.orientechnologies.orient.core.config.OConfigPlugins;
@@ -135,6 +136,10 @@ public class OServerConfigurationRewrite {
             .getClazz()
             .equals("com.orientechnologies.orient.server.distributed.impl.ODistributedPlugin")) {
 
+          var network = new OConfigNetworkDiscovery();
+          network.setMode("hazelcast");
+          network.setConfig(createHazelcastDiscovery(handler.getParameters()));
+          distributed.setDiscovery(List.of(network));
           for (OServerParameterConfiguration par : handler.getParameters()) {
             if ("enabled".equalsIgnoreCase(par.getName())) {
               distributed.setEnabled(Boolean.valueOf(par.getValue()));
@@ -155,15 +160,15 @@ public class OServerConfigurationRewrite {
                 c.fromJSON(config);
                 String quorumValue = c.getProperty("writeQuorum");
                 if ("majority".equals(quorumValue)) {
-                  distributed.setNetworkMinimumQuorum(2);
+                  distributed.setNetworkMinimumQuorum(1);
                 } else {
                   try {
-                    distributed.setNetworkMinimumQuorum(2);
+                    distributed.setNetworkMinimumQuorum(1);
                   } catch (NumberFormatException e) {
                   }
                 }
                 if (distributed.getNetworkMinimumQuorum() <= 0) {
-                  distributed.setNetworkMinimumQuorum(2);
+                  distributed.setNetworkMinimumQuorum(1);
                 }
               }
             }
@@ -597,7 +602,9 @@ public class OServerConfigurationRewrite {
             }
             case "com.orientechnologies.orient.server.distributed.impl.ODistributedPlugin" -> {
               // Migrated to the new distributed config structure.
-              yield new OHandlerConfig("cluster", createDistributedConfig(handler.getParameters()));
+              //              yield new OHandlerConfig("cluster",
+              // createDistributedConfig(handler.getParameters()));
+              yield null;
             }
             case "com.orientechnologies.agent.OEnterpriseAgent" -> {
               yield new OHandlerConfig("enterprise-agent", null);
@@ -647,6 +654,22 @@ public class OServerConfigurationRewrite {
     }
 
     return newHandlers;
+  }
+
+  private static JsonNode createHazelcastDiscovery(OServerParameterConfiguration[] parameters) {
+    if (parameters.length == 0) {
+      return null;
+    }
+    ObjectMapper mapper = new ObjectMapper();
+    var object = mapper.createObjectNode();
+
+    for (OServerParameterConfiguration param : parameters) {
+      if (param.getName().startsWith("configuration.hazelcast")) {
+        object.put("hazelcast", param.getValue());
+      }
+    }
+
+    return object;
   }
 
   private static JsonNode createDistributedConfig(OServerParameterConfiguration[] parameters) {

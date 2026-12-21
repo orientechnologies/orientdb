@@ -6,7 +6,7 @@ import com.orientechnologies.orient.distributed.db.ODiscoveryHandle;
 import com.orientechnologies.orient.distributed.db.ONetworkDiscover;
 import com.orientechnologies.orient.distributed.db.ONetworkDiscoveryPlugin;
 import com.orientechnologies.orient.server.hazelcast.OHazelcastClusterMetadataManager;
-import java.io.FileNotFoundException;
+import java.io.IOException;
 
 public class ONetworkDiscoveryHazelcast
     implements ONetworkDiscoveryPlugin<ONetworkDiscoveryHazelcastConfig> {
@@ -32,7 +32,8 @@ public class ONetworkDiscoveryHazelcast
     try {
       clusterManager.configHazelcastPlugin(
           config.getHazelcast(), discover.getLocalNodeConfiguration().getName());
-    } catch (FileNotFoundException e) {
+      clusterManager.startupHazelcastPlugin();
+    } catch (IOException | InterruptedException e) {
       throw OException.wrapException(
           new ODatabaseException("Error loading hazelcast configuration"), e);
     }

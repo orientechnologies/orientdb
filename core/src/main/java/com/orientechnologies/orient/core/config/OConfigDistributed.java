@@ -62,4 +62,8 @@ public class OConfigDistributed {
   public void setDiscovery(List<OConfigNetworkDiscovery> discovery) {
     this.network = discovery;
   }
+
+  public void setNetwork(List<OConfigNetworkDiscovery> network) {
+    this.network = network;
+  }
 }

@@ -1992,17 +1992,20 @@ public class OrientDBDistributed extends OrientDBEmbedded
     }
 
     List<ONodeListenerConfig> listeners = new ArrayList<>();
-    for (OServerNetworkListener listener : server.getNetworkListeners()) {
-      if (listener
-          .getProtocolType()
-          .getClassName()
-          .equals(ONetworkProtocolBinary.class.getName())) {
-        listeners.add(new ONodeListenerConfig(Protocol.BINARY, listener.getListeningAddress(true)));
-      } else if (listener
-          .getProtocolType()
-          .getClassName()
-          .equals(ONetworkProtocolHttpDb.class.getName()))
-        listeners.add(new ONodeListenerConfig(Protocol.HTTP, listener.getListeningAddress(true)));
+    if (server != null) {
+      for (OServerNetworkListener listener : server.getNetworkListeners()) {
+        if (listener
+            .getProtocolType()
+            .getClassName()
+            .equals(ONetworkProtocolBinary.class.getName())) {
+          listeners.add(
+              new ONodeListenerConfig(Protocol.BINARY, listener.getListeningAddress(true)));
+        } else if (listener
+            .getProtocolType()
+            .getClassName()
+            .equals(ONetworkProtocolHttpDb.class.getName()))
+          listeners.add(new ONodeListenerConfig(Protocol.HTTP, listener.getListeningAddress(true)));
+      }
     }
     nodeCfg.setListeners(listeners);
 
