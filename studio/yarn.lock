@@ -362,10 +362,10 @@
     tslib "^2.8.1"
     tsyringe "^4.10.0"
 
-"@types/angular@^1.8.9":
-  version "1.8.9"
-  resolved "https://registry.yarnpkg.com/@types/angular/-/angular-1.8.9.tgz#d1ae3e87a67f72342d55ff26e611df83df0fb176"
-  integrity sha512-Z0HukqZkx0fotsV3QO00yqU9NzcQI+tMcrum+8MvfB4ePqCawZctF/gz6QiuII+T1ax+LitNoPx/eICTgnF4sg==
+"@types/angular@^1.8.10":
+  version "1.8.10"
+  resolved "https://registry.yarnpkg.com/@types/angular/-/angular-1.8.10.tgz#cfb87f1550192b42827b0e5bbded13cbf7b11bf7"
+  integrity sha512-WgamYrMZdTvogF7QgJcxbnc5Z3+Nm2x2qDwKhOragkbGfqtxQ0CsW4VhPg4sXIEFVE+S6Y1OMHcPG3+9lzsWmw==
 
 "@types/body-parser@*":
   version "1.19.5"

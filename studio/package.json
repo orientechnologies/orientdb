@@ -73,7 +73,7 @@
     "watch": "webpack-dev-server --hot --inline --progress --colors --watch-poll"
   },
   "devDependencies": {
-    "@types/angular": "^1.8.9",
+    "@types/angular": "^1.8.10",
     "@types/hammerjs": "^2.0.46",
     "@types/jasmine": "^2.8.24",
     "@types/jquery": "^3.5.33",
