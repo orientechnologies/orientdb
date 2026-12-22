@@ -251,6 +251,85 @@ public class CASDiskWriteAheadLogIT {
   }
 
   @Test
+  public void testEncryptedSparselyFilledPagesReadBackAfterReopen() throws Exception {
+    // Regression test for #11076: flushing after every small record leaves each encrypted
+    // page only sparsely filled. Decryption must stop at the logical page size stored in
+    // the page header and still return every record after a reopen.
+    final byte[] aesKey = Base64.getDecoder().decode("T1JJRU5UREJfSVNfQ09PTA==");
+    final byte[] iv = new byte[] {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+    final int recordsCount = 8;
+    final List<byte[]> expected = new ArrayList<>();
+
+    CASDiskWriteAheadLog wal =
+        new CASDiskWriteAheadLog(
+            "walTest",
+            testDirectory,
+            testDirectory,
+            100,
+            64,
+            aesKey,
+            iv,
+            Integer.MAX_VALUE,
+            Integer.MAX_VALUE,
+            20,
+            true,
+            Locale.US,
+            -1,
+            1000,
+            false,
+            false,
+            false,
+            10);
+
+    OLogSequenceNumber firstLsn = null;
+    for (int i = 0; i < recordsCount; i++) {
+      final TestRecord record =
+          new TestRecord(new byte[] {(byte) i, (byte) (i + 1), (byte) (i + 2)});
+      expected.add(record.data);
+      final OLogSequenceNumber lsn = wal.log(record);
+      if (firstLsn == null) {
+        firstLsn = lsn;
+      }
+      wal.flush();
+    }
+    wal.close();
+
+    wal =
+        new CASDiskWriteAheadLog(
+            "walTest",
+            testDirectory,
+            testDirectory,
+            100,
+            64,
+            aesKey,
+            iv,
+            Integer.MAX_VALUE,
+            Integer.MAX_VALUE,
+            20,
+            true,
+            Locale.US,
+            -1,
+            1000,
+            false,
+            false,
+            false,
+            10);
+
+    final List<byte[]> actual = new ArrayList<>();
+    for (final WriteableWALRecord record : wal.read(firstLsn, recordsCount * 4)) {
+      if (record instanceof TestRecord) {
+        actual.add(((TestRecord) record).data);
+      }
+    }
+    wal.close();
+
+    Assert.assertEquals(recordsCount, actual.size());
+    for (int i = 0; i < recordsCount; i++) {
+      Assert.assertArrayEquals(expected.get(i), actual.get(i));
+    }
+  }
+
+  @Test
   public void testAddSingleOnePageRecordNonEncrypted() throws Exception {
     final String aesKeyEncoded = "T1JJRU5UREJfSVNfQ09PTA==";
     final byte[] aesKey = Base64.getDecoder().decode(aesKeyEncoded);
