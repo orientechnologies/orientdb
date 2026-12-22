@@ -15,7 +15,6 @@
  */
 package com.orientechnologies.orient.server.distributed;
 
-import com.hazelcast.spi.properties.GroupProperty;
 import com.orientechnologies.agent.OEnterpriseAgent;
 import com.orientechnologies.agent.services.backup.OBackupService;
 import com.orientechnologies.common.concur.OTimeoutException;
@@ -59,8 +58,6 @@ public abstract class AbstractEnterpriseServerClusterTest {
   }
 
   public void init(final int servers) {
-
-    GroupProperty.WAIT_SECONDS_BEFORE_JOIN.setSystemProperty("1");
 
     for (int i = 0; i < servers; ++i) serverInstance.add(new ServerRun(rootDirectory, "" + i));
   }
