@@ -263,6 +263,41 @@ public class OrientJdbcDatabaseMetaDataTest extends OrientJdbcDbPerClassTemplate
     assertThat(rs.getInt("KEY_SEQ")).isEqualTo(1);
   }
 
+  @Test
+  public void shouldReturnOneRowPerSuperclassInSuperTypesAndSuperTables() throws SQLException {
+    conn.getDatabase().activateOnCurrentThread();
+    com.orientechnologies.orient.core.metadata.schema.OSchema schema =
+        conn.getDatabase().getMetadata().getSchema();
+    if (!schema.existsClass("MultiSuperParentA")) {
+      schema.createAbstractClass("MultiSuperParentA");
+    }
+    if (!schema.existsClass("MultiSuperParentB")) {
+      schema.createAbstractClass("MultiSuperParentB");
+    }
+    if (!schema.existsClass("MultiSuperChild")) {
+      com.orientechnologies.orient.core.metadata.schema.OClass child =
+          schema.createAbstractClass("MultiSuperChild");
+      child.addSuperClass(schema.getClass("MultiSuperParentA"));
+      child.addSuperClass(schema.getClass("MultiSuperParentB"));
+    }
+
+    List<String> superTypes = new ArrayList<>();
+    ResultSet rs = metaData.getSuperTypes(null, null, "MultiSuperChild");
+    while (rs.next()) {
+      assertThat(rs.getString("TABLE_NAME")).isEqualTo("MultiSuperChild");
+      superTypes.add(rs.getString("SUPERTYPE_NAME"));
+    }
+    assertThat(superTypes).containsExactlyInAnyOrder("MultiSuperParentA", "MultiSuperParentB");
+
+    List<String> superTables = new ArrayList<>();
+    rs = metaData.getSuperTables(null, null, "MultiSuperChild");
+    while (rs.next()) {
+      assertThat(rs.getString("TABLE_NAME")).isEqualTo("MultiSuperChild");
+      superTables.add(rs.getString("SUPERTABLE_NAME"));
+    }
+    assertThat(superTables).containsExactlyInAnyOrder("MultiSuperParentA", "MultiSuperParentB");
+  }
+
   private int sizeOf(ResultSet rs) throws SQLException {
     int tableCount = 0;
 
