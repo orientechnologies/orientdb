@@ -1244,15 +1244,17 @@ public class OrientJdbcDatabaseMetaData implements DatabaseMetaData {
     final OClass cls = database.getMetadata().getSchema().getClass(typeNamePattern);
 
     final OResultSetReady resultSet = new OResultSetReady();
-    if (cls != null && !cls.getSuperClassesNames().isEmpty()) {
-      final OResultInternal res = new OResultInternal();
-      res.setProperty("TABLE_CAT", catalog);
-      res.setProperty("TABLE_SCHEM", catalog);
-      res.setProperty("TABLE_NAME", cls.getName());
-      res.setProperty("SUPERTYPE_CAT", catalog);
-      res.setProperty("SUPERTYPE_SCHEM", catalog);
-      res.setProperty("SUPERTYPE_NAME", cls.getSuperClassesNames().toString());
-      resultSet.add(res);
+    if (cls != null) {
+      for (final String superClassName : cls.getSuperClassesNames()) {
+        final OResultInternal res = new OResultInternal();
+        res.setProperty("TABLE_CAT", catalog);
+        res.setProperty("TABLE_SCHEM", catalog);
+        res.setProperty("TABLE_NAME", cls.getName());
+        res.setProperty("SUPERTYPE_CAT", catalog);
+        res.setProperty("SUPERTYPE_SCHEM", catalog);
+        res.setProperty("SUPERTYPE_NAME", superClassName);
+        resultSet.add(res);
+      }
     }
 
     return new OrientJdbcResultSet(
@@ -1270,16 +1272,18 @@ public class OrientJdbcDatabaseMetaData implements DatabaseMetaData {
     final OClass cls = database.getMetadata().getSchema().getClass(tableNamePattern);
     final OResultSetReady resultSet = new OResultSetReady();
 
-    if (cls != null && !cls.getSuperClassesNames().isEmpty()) {
-      final OResultInternal res = new OResultInternal();
+    if (cls != null) {
+      for (final String superClassName : cls.getSuperClassesNames()) {
+        final OResultInternal res = new OResultInternal();
 
-      res.setProperty("TABLE_CAT", catalog);
-      res.setProperty("TABLE_SCHEM", catalog);
-      res.setProperty("TABLE_NAME", cls.getName());
-      res.setProperty("SUPERTABLE_CAT", catalog);
-      res.setProperty("SUPERTABLE_SCHEM", catalog);
-      res.setProperty("SUPERTABLE_NAME", cls.getSuperClassesNames().toString());
-      resultSet.add(res);
+        res.setProperty("TABLE_CAT", catalog);
+        res.setProperty("TABLE_SCHEM", catalog);
+        res.setProperty("TABLE_NAME", cls.getName());
+        res.setProperty("SUPERTABLE_CAT", catalog);
+        res.setProperty("SUPERTABLE_SCHEM", catalog);
+        res.setProperty("SUPERTABLE_NAME", superClassName);
+        resultSet.add(res);
+      }
     }
 
     return new OrientJdbcResultSet(
