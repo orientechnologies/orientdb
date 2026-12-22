@@ -4781,6 +4781,15 @@ public abstract class OAbstractPaginatedStorage
                     rec.getVersion(),
                     ORecordInternal.getRecordType(rec),
                     cluster);
+            if (updateRes.getResult() == -1) {
+              // doUpdateRecord returns -1 when the record no longer exists, e.g. another
+              // transaction deleted it after this transaction loaded it. Refuse the commit
+              // like an update/update conflict instead of silently dropping the update while
+              // storing the rest of the transaction.
+              recordConflict.increment();
+              throw new OConcurrentModificationException(
+                  rid, -1, rec.getVersion(), ORecordOperation.UPDATED);
+            }
             txEntry.setResultData(updateRes.getResult());
             ORecordInternal.setVersion(rec, updateRes.getResult());
             if (updateRes.getModifiedRecordContent() != null) {
