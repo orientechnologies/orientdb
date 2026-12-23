@@ -13,6 +13,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
+import java.io.ObjectStreamClass;
 import java.io.ObjectOutputStream;
 import org.junit.Test;
 
@@ -48,6 +49,19 @@ public class DocumentIndependentJavaSerializationTest {
 
     assertEquals(doc.getClassName(), "Test");
     assertEquals(doc.field("test"), "Some Value");
+  }
+
+  @Test
+  public void testRecordAbstractSerialVersionUidIsPinnedToPre3258Value() {
+    // Regression test for #11092: adding the abstract compareContent() method in
+    // 3.2.58 changed the generated serialVersionUID of ORecordAbstract, so
+    // Java-serialized records could no longer be exchanged between 3.2.57 and
+    // 3.2.58/3.2.59 nodes during a rolling upgrade. The UID is pinned to the
+    // pre-3.2.58 generated value; if this assertion fails, mixed-version
+    // distributed synchronization breaks again.
+    assertEquals(
+        -900310739843435279L,
+        ObjectStreamClass.lookup(ORecordAbstract.class).getSerialVersionUID());
   }
 
   @Test
