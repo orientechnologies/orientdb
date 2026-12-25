@@ -53,7 +53,7 @@ public class OETLCSVExtractor extends OETLAbstractSourceExtractor {
   private CSVFormat csvFormat;
   private String nullValue = NULL_STRING;
   private String dateFormat = "yyyy-MM-dd";
-  private String dateTimeFormat = "yyyy-MM-dd hh:mm";
+  private String dateTimeFormat = "yyyy-MM-dd HH:mm";
 
   @Override
   public ODocument getConfiguration() {
@@ -69,8 +69,8 @@ public class OETLCSVExtractor extends OETLAbstractSourceExtractor {
                 + " NULL_STRING. Default is NULL'}},{dateFormat:{optional:true,description:'Date"
                 + " format used to parde dates. Default is"
                 + " yyyy-MM-dd'}},{dateTimeFormat:{optional:true,description:'DateTime format used"
-                + " to parde dates. Default is yyyy-mm-dd"
-                + " HH:MM'}},{quote:{optional:true,description:'String character delimiter. Use"
+                + " to parde dates. Default is yyyy-MM-dd"
+                + " HH:mm'}},{quote:{optional:true,description:'String character delimiter. Use"
                 + " \"\" to do not use any"
                 + " delimitator'}},{ignoreEmptyLines:{optional:true,description:'Ignore empty"
                 + " lines',type:'boolean'}},{ignoreMissingColumns:{optional:true,description:'Ignore"
