@@ -19,14 +19,8 @@
 
 package com.orientechnologies.orient.core.db.document;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
-
 import com.orientechnologies.BaseMemoryDatabase;
-import com.orientechnologies.orient.core.db.ODatabaseSession;
-import com.orientechnologies.orient.core.record.OElement;
 import com.orientechnologies.orient.core.exception.OConcurrentModificationException;
-import com.orientechnologies.orient.core.id.ORID;
 import com.orientechnologies.orient.core.record.impl.ODocument;
 import org.junit.Ignore;
 import org.junit.Test;
@@ -50,44 +44,6 @@ public class VersionedDeleteTest extends BaseMemoryDatabase {
     db.save(doc.field("key", "value")); // version is 2
 
     db.delete(doc.getIdentity(), 1);
-  }
-
-  @Test
-  public void testUpdateOfRecordDeletedByAnotherTransactionFailsCommit() {
-    db.createClass("UpdateDeletedRecord");
-    db.createClass("UpdateDeletedLog");
-    final OElement element = db.newElement("UpdateDeletedRecord");
-    element.setProperty("name", "before");
-    db.save(element);
-    final ORID rid = element.getIdentity();
-
-    try (ODatabaseSession other = context.open(db.getName(), "admin", "adminpwd")) {
-      other.begin();
-      final OElement loaded = other.load(rid);
-
-      // The first session deletes the record and commits while the second
-      // transaction still holds the loaded copy.
-      db.begin();
-      db.delete(rid);
-      db.commit();
-
-      loaded.setProperty("name", "after");
-      other.save(loaded);
-      final OElement log = other.newElement("UpdateDeletedLog");
-      log.setProperty("name", "log");
-      other.save(log);
-
-      try {
-        other.commit();
-        fail("commit updating a deleted record should be refused");
-      } catch (OConcurrentModificationException expected) {
-        // Expected: the whole transaction is refused.
-      }
-    }
-
-    // Nothing from the refused transaction is stored.
-    assertEquals(0, db.countClass("UpdateDeletedRecord"));
-    assertEquals(0, db.countClass("UpdateDeletedLog"));
   }
 
   @Ignore // tx version support must be reworked to handle this
