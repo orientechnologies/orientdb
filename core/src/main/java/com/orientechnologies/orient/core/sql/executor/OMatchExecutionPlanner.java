@@ -780,6 +780,12 @@ public class OMatchExecutionPlanner {
     OSchema schema = db.getMetadata().getSchema();
     OClass class1 = schema.getClass(className1);
     OClass class2 = schema.getClass(className2);
+    if (class1 == null) {
+      throw new OCommandExecutionException("Class " + className1 + " not found in the schema");
+    }
+    if (class2 == null) {
+      throw new OCommandExecutionException("Class " + className2 + " not found in the schema");
+    }
     if (class1.isSubClassOf(class2)) {
       return class1.getName();
     }
