@@ -7,6 +7,7 @@ import com.orientechnologies.common.profiler.OProfiler;
 import com.orientechnologies.orient.core.Orient;
 import com.orientechnologies.orient.core.db.document.ODatabaseDocument;
 import com.orientechnologies.orient.core.db.record.OIdentifiable;
+import com.orientechnologies.orient.core.exception.OCommandExecutionException;
 import com.orientechnologies.orient.core.id.ORID;
 import com.orientechnologies.orient.core.record.OElement;
 import com.orientechnologies.orient.core.record.OVertex;
@@ -575,6 +576,29 @@ public class OMatchStatementExecutionNewTest extends BaseMemoryDatabase {
     Assert.assertEquals("n2 n2", item.getProperty("name"));
     Assert.assertFalse(qResult.hasNext());
     qResult.close();
+  }
+
+  @Test
+  public void testRepeatedAliasWithMissingFirstClass() {
+    assertMissingClass("MATCH {class:Missing1, as:foo}, {class:V, as:foo} RETURN foo");
+  }
+
+  @Test
+  public void testRepeatedAliasWithMissingSecondClass() {
+    assertMissingClass("MATCH {class:V, as:foo}, {class:Missing1, as:foo} RETURN foo");
+  }
+
+  private void assertMissingClass(String query) {
+    OCommandExecutionException error =
+        Assert.assertThrows(OCommandExecutionException.class, () -> db.query(query).close());
+    Assert.assertTrue(error.getMessage().contains("Class Missing1 not found in the schema"));
+  }
+
+  @Test
+  public void testRepeatedAliasWithExistingClass() {
+    try (OResultSet result = db.query("MATCH {class:V, as:foo}, {class:V, as:foo} RETURN foo")) {
+      Assert.assertTrue(result.hasNext());
+    }
   }
 
   @Test
