@@ -3,6 +3,7 @@ package com.orientechnologies.orient.core.transaction;
 import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
+import java.util.Locale;
 
 public enum ONodeRole {
   Main,
@@ -18,7 +19,7 @@ public enum ONodeRole {
   }
 
   public static ONodeRole fromString(String role) {
-    return switch (role.toLowerCase()) {
+    return switch (role.toLowerCase(Locale.ENGLISH)) {
       case "main" -> ONodeRole.Main;
       case "replica" -> ONodeRole.Replica;
 

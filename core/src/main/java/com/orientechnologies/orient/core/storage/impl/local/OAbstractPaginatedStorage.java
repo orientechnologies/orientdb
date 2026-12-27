@@ -4447,7 +4447,7 @@ public abstract class OAbstractPaginatedStorage
           return setClusterStatus(
               atomicOperation,
               cluster,
-              OStorageClusterConfiguration.STATUS.valueOf(stringValue.toUpperCase()));
+              OStorageClusterConfiguration.STATUS.valueOf(stringValue.toUpperCase(Locale.ENGLISH)));
         }
       //noinspection deprecation
       case ENCRYPTION:
