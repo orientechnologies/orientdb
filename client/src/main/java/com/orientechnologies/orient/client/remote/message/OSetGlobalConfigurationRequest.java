@@ -63,6 +63,11 @@ public class OSetGlobalConfigurationRequest
   }
 
   @Override
+  public boolean requireServerUser() {
+    return true;
+  }
+
+  @Override
   public OBinaryResponse execute(OBinaryRequestExecutor executor) {
     return executor.executeSetGlobalConfig(this);
   }

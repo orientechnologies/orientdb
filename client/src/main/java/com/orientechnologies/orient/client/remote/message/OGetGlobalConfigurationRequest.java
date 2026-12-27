@@ -51,6 +51,11 @@ public class OGetGlobalConfigurationRequest
   }
 
   @Override
+  public boolean requireServerUser() {
+    return true;
+  }
+
+  @Override
   public OGetGlobalConfigurationResponse createResponse() {
     return new OGetGlobalConfigurationResponse();
   }

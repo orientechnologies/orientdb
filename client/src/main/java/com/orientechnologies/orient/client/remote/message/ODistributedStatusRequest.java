@@ -77,6 +77,11 @@ public class ODistributedStatusRequest implements OBinaryRequest<ODistributedSta
   }
 
   @Override
+  public boolean requireServerUser() {
+    return true;
+  }
+
+  @Override
   public ODistributedStatusResponse createResponse() {
     return new ODistributedStatusResponse();
   }
