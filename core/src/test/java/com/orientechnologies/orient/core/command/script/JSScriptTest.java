@@ -147,7 +147,33 @@ public class JSScriptTest {
     orientDB.close();
   }
 
-  // @Test
+  @Test
+  public void jsSandboxTestReflection() {
+    final OrientDB orientDB =
+        OCreateDatabaseUtil.createDatabase(
+            name.getMethodName(), "embedded:", OCreateDatabaseUtil.TYPE_MEMORY);
+    final ODatabaseDocument db =
+        orientDB.open(name.getMethodName(), "admin", OCreateDatabaseUtil.NEW_ADMIN_PASSWORD);
+    OScriptManager scriptManager = OrientDBInternal.extract(orientDB).getScriptManager();
+    scriptManager.addAllowedPackages(new HashSet<>(Arrays.asList("java.lang.Object")));
+    try {
+      final OResultSet result =
+          db.execute("javascript", "new java.lang.Object().getClass().getClassLoader();");
+
+      Assert.fail("It should receive a class not found exception");
+    } catch (RuntimeException e) {
+      Assert.assertEquals(
+          OGlobalConfiguration.SCRIPT_POLYGLOT_USE_GRAAL.getValueAsBoolean()
+              ? ScriptException.class
+              : ClassNotFoundException.class,
+          e.getCause().getClass());
+    } finally {
+      orientDB.drop(name.getMethodName());
+    }
+    orientDB.close();
+  }
+
+  //   @Test
   // THIS TEST WONT PASS WITH GRAALVM
   public void jsSandboxWithNativeTest() {
     final OrientDB orientDB =
