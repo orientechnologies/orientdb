@@ -312,6 +312,7 @@ public class ODatabaseDocumentDistributed extends ODatabaseDocumentEmbedded {
       // Exclusive for handling schema manipulation, remove after refactor for distributed schema
       super.internalCommit(iTx);
     } else {
+      checkPermission(iTx);
       switch (protocolVersion) {
         case 1:
           distributedCommitV1(iTx);

@@ -910,6 +910,85 @@ public class ODatabaseDocumentEmbedded extends ODatabaseDocumentAbstract
     return;
   }
 
+  protected void checkPermission(OTransactionInternal tx) {
+    for (ORecordOperation op : tx.getRecordOperations()) {
+      OIdentifiable rec = op.getRecord();
+      if (op.getType() == ORecordOperation.CREATED) {
+        checkSecurity(ORole.PERMISSION_CREATE, rec, null);
+        if (rec instanceof ODocument) {
+          ODocument doc = (ODocument) rec;
+          OImmutableClass clazz = ODocumentInternal.getImmutableSchemaClass(this, doc);
+          if (clazz != null) {
+            checkSecurityPolicyCreate(doc);
+            checkSecurity(ORule.ResourceGeneric.CLASS, ORole.PERMISSION_CREATE, clazz.getName());
+            if (clazz.isFunction()) {
+              checkSecurity(
+                  ORule.ResourceGeneric.FUNCTION,
+                  ORole.PERMISSION_CREATE,
+                  (String) doc.getProperty("name"));
+            }
+          }
+        }
+      } else if (op.getType() == ORecordOperation.UPDATED) {
+        checkSecurity(ORole.PERMISSION_UPDATE, rec, null);
+        if (rec instanceof ODocument) {
+          ODocument doc = (ODocument) rec;
+          OImmutableClass clazz = ODocumentInternal.getImmutableSchemaClass(this, doc);
+          if (clazz != null) {
+            checkSecurityPolicyUpdate(doc);
+            checkSecurity(ORule.ResourceGeneric.CLASS, ORole.PERMISSION_UPDATE, clazz.getName());
+            if (clazz.isRestricted()) {
+              if (!ORestrictedAccessHook.isAllowed(
+                  this, doc, ORestrictedOperation.ALLOW_UPDATE, true))
+                throw new OSecurityException(
+                    "Cannot update record "
+                        + doc.getIdentity()
+                        + ": the resource has restricted access");
+            }
+            if (clazz.isFunction()) {
+              checkSecurity(
+                  ORule.ResourceGeneric.FUNCTION,
+                  ORole.PERMISSION_UPDATE,
+                  (String) doc.getProperty("name"));
+            }
+          }
+        }
+      } else if (op.getType() == ORecordOperation.DELETED) {
+        checkSecurity(ORole.PERMISSION_DELETE, rec, null);
+        if (rec instanceof ODocument) {
+          ODocument doc = (ODocument) rec;
+          OImmutableClass clazz = ODocumentInternal.getImmutableSchemaClass(this, doc);
+          if (clazz != null) {
+            if (clazz.isRestricted()) {
+              if (!ORestrictedAccessHook.isAllowed(
+                  this, doc, ORestrictedOperation.ALLOW_DELETE, true))
+                throw new OSecurityException(
+                    "Cannot delete record "
+                        + doc.getIdentity()
+                        + ": the resource has restricted access");
+            }
+            if (clazz.isFunction()) {
+              checkSecurity(
+                  ORule.ResourceGeneric.FUNCTION,
+                  ORole.PERMISSION_DELETE,
+                  (String) doc.getProperty("name"));
+            }
+            checkSecurityPolicyDelete(doc);
+          }
+        }
+      }
+    }
+  }
+
+  protected void checkSecurityPolicyDelete(ODocument doc) {
+    if (!getSharedContext().getSecurity().canDelete(this, doc)) {
+      throw new OSecurityException(
+          "Cannot delete record "
+              + doc.getIdentity()
+              + ": the resource has restricted access due to security policies");
+    }
+  }
+
   @Override
   public OIdentifiable beforeCreateOperations(OIdentifiable id, String iClusterName) {
     checkSecurity(ORole.PERMISSION_CREATE, id, iClusterName);
@@ -919,12 +998,7 @@ public class ODatabaseDocumentEmbedded extends ODatabaseDocumentAbstract
     if (id instanceof ODocument) {
       ODocument doc = (ODocument) id;
 
-      if (!getSharedContext().getSecurity().canCreate(this, doc)) {
-        throw new OSecurityException(
-            "Cannot update record "
-                + doc
-                + ": the resource has restricted access due to security policies");
-      }
+      checkSecurityPolicyCreate(doc);
 
       OImmutableClass clazz = ODocumentInternal.getImmutableSchemaClass(this, doc);
       if (clazz != null) {
@@ -949,6 +1023,7 @@ public class ODatabaseDocumentEmbedded extends ODatabaseDocumentAbstract
               (String) doc.getProperty("name"));
           OFunctionLibraryImpl.validateFunctionRecord(doc);
         }
+
         ODocumentInternal.setPropertyEncryption(doc, OPropertyEncryptionNone.instance());
       }
     }
@@ -972,6 +1047,15 @@ public class ODatabaseDocumentEmbedded extends ODatabaseDocumentAbstract
     return null;
   }
 
+  protected void checkSecurityPolicyCreate(ODocument doc) {
+    if (!getSharedContext().getSecurity().canCreate(this, doc)) {
+      throw new OSecurityException(
+          "Cannot update record "
+              + doc
+              + ": the resource has restricted access due to security policies");
+    }
+  }
+
   @Override
   public OIdentifiable beforeUpdateOperations(OIdentifiable id, String iClusterName) {
     checkSecurity(ORole.PERMISSION_UPDATE, id, iClusterName);
@@ -982,6 +1066,7 @@ public class ODatabaseDocumentEmbedded extends ODatabaseDocumentAbstract
       ODocument doc = (ODocument) id;
       OImmutableClass clazz = ODocumentInternal.getImmutableSchemaClass(this, doc);
       if (clazz != null) {
+        checkSecurity(ORule.ResourceGeneric.CLASS, ORole.PERMISSION_UPDATE, clazz.getName());
         if (clazz.isScheduler()) {
           getSharedContext().getScheduler().handleUpdateSchedule(this, doc);
           changed = true;
@@ -1007,12 +1092,7 @@ public class ODatabaseDocumentEmbedded extends ODatabaseDocumentAbstract
 
           OFunctionLibraryImpl.validateFunctionRecord(doc);
         }
-        if (!getSharedContext().getSecurity().canUpdate(this, doc)) {
-          throw new OSecurityException(
-              "Cannot update record "
-                  + doc.getIdentity()
-                  + ": the resource has restricted access due to security policies");
-        }
+        checkSecurityPolicyUpdate(doc);
         ODocumentInternal.setPropertyEncryption(doc, OPropertyEncryptionNone.instance());
       }
     }
@@ -1036,6 +1116,15 @@ public class ODatabaseDocumentEmbedded extends ODatabaseDocumentAbstract
       return id;
     }
     return null;
+  }
+
+  protected void checkSecurityPolicyUpdate(ODocument doc) {
+    if (!getSharedContext().getSecurity().canUpdate(this, doc)) {
+      throw new OSecurityException(
+          "Cannot update record "
+              + doc.getIdentity()
+              + ": the resource has restricted access due to security policies");
+    }
   }
 
   /**
@@ -1122,12 +1211,7 @@ public class ODatabaseDocumentEmbedded extends ODatabaseDocumentAbstract
               ORole.PERMISSION_DELETE,
               (String) doc.getProperty("name"));
         }
-        if (!getSharedContext().getSecurity().canDelete(this, doc)) {
-          throw new OSecurityException(
-              "Cannot delete record "
-                  + doc.getIdentity()
-                  + ": the resource has restricted access due to security policies");
-        }
+        checkSecurityPolicyDelete(doc);
       }
     }
     callbackHooks(ORecordHook.TYPE.BEFORE_DELETE, id);
@@ -1899,6 +1983,7 @@ public class ODatabaseDocumentEmbedded extends ODatabaseDocumentAbstract
   @Override
   public void internalCommit(OTransactionInternal transaction) {
     transaction.setMetadataHolder(getSharedContext().getTransactionSequence().localSuccess());
+    checkPermission(transaction);
     this.getStorage().commit(transaction);
   }
 
