@@ -98,7 +98,22 @@ public abstract class JSScriptTest extends BaseMemoryDatabase {
     }
   }
 
-  // @Test
+  @Test
+  public void jsSandboxTestReflection() {
+
+    OScriptManager scriptManager = OrientDBInternal.extract(context).getScriptManager();
+    scriptManager.addAllowedPackages(new HashSet<>(Arrays.asList("java.lang.Object")));
+    try {
+
+      db.execute("javascript", "new java.lang.Object().getClass().getClassLoader();");
+
+      Assert.fail("It should receive a class not found exception");
+    } catch (RuntimeException e) {
+      Assert.assertEquals(expectedException, e.getCause().getClass());
+    }
+  }
+
+  //   @Test
   // THIS TEST WONT PASS WITH GRAALVM
   public void jsSandboxWithNativeTest() {
     OScriptManager scriptManager = OrientDBInternal.extract(context).getScriptManager();
