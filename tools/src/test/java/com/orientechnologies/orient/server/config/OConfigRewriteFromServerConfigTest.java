@@ -50,7 +50,7 @@ public class OConfigRewriteFromServerConfigTest {
 
     assertEquals(read.getDistributed().isEnabled(), true);
     assertEquals(read.getDistributed().getNode(), "europe");
-    assertEquals(read.getDistributed().getNetworkMinimumQuorum(), 2);
+    assertEquals(read.getDistributed().getNetworkMinimumQuorum(), 1);
     assertEquals(read.getDistributed().getGroup(), "orientdb");
     assertEquals(read.getDistributed().getKey(), "orientdb");
   }
