@@ -109,7 +109,7 @@ public abstract class JSScriptTest extends BaseMemoryDatabase {
 
       Assert.fail("It should receive a class not found exception");
     } catch (RuntimeException e) {
-      Assert.assertEquals(expectedException, e.getCause().getClass());
+      Assert.assertEquals(ScriptException.class, e.getCause().getClass());
     }
   }
 
