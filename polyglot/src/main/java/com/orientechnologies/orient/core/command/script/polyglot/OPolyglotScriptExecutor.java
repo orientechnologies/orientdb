@@ -75,7 +75,11 @@ public class OPolyglotScriptExecutor extends OAbstractScriptExecutor
 
     Context ctx =
         Context.newBuilder()
-            .allowHostAccess(HostAccess.ALL)
+            .allowHostAccess(
+                HostAccess.newBuilder(HostAccess.ALL)
+                    .denyAccess(Class.class)
+                    .denyAccess(Object.class, false)
+                    .build())
             .allowNativeAccess(false)
             .allowCreateProcess(false)
             .allowCreateThread(false)
@@ -83,6 +87,9 @@ public class OPolyglotScriptExecutor extends OAbstractScriptExecutor
             .allowHostClassLoading(false)
             .allowHostClassLookup(
                 s -> {
+                  if (s.startsWith("java.lang.reflect.") && !s.startsWith("java.lang.invoke.")) {
+                    return false;
+                  }
                   if (allowedPackaged.contains(s)) return true;
 
                   final int pos = s.lastIndexOf('.');
