@@ -529,20 +529,10 @@ public enum OType {
     if (a == null || b == null) throw new IllegalArgumentException("Cannot increment a null value");
 
     if (a instanceof Integer) {
-      if (b instanceof Integer) {
-        final int sum = a.intValue() + b.intValue();
-        if (sum < 0 && a.intValue() > 0 && b.intValue() > 0)
-          // SPECIAL CASE: UPGRADE TO LONG
-          return Long.valueOf(a.intValue() + b.intValue());
-        return sum;
-      } else if (b instanceof Long) return Long.valueOf(a.intValue() + b.longValue());
-      else if (b instanceof Short) {
-        final int sum = a.intValue() + b.shortValue();
-        if (sum < 0 && a.intValue() > 0 && b.shortValue() > 0)
-          // SPECIAL CASE: UPGRADE TO LONG
-          return Long.valueOf(a.intValue() + b.shortValue());
-        return sum;
-      } else if (b instanceof Float) return Float.valueOf(a.intValue() + b.floatValue());
+      if (b instanceof Integer) return addIntegers(a.intValue(), b.intValue());
+      else if (b instanceof Long) return Long.valueOf(a.intValue() + b.longValue());
+      else if (b instanceof Short) return addIntegers(a.intValue(), b.intValue());
+      else if (b instanceof Float) return Float.valueOf(a.intValue() + b.floatValue());
       else if (b instanceof Double) return Double.valueOf(a.intValue() + b.doubleValue());
       else if (b instanceof BigDecimal) return new BigDecimal(a.intValue()).add((BigDecimal) b);
 
@@ -555,13 +545,8 @@ public enum OType {
       else if (b instanceof BigDecimal) return new BigDecimal(a.longValue()).add((BigDecimal) b);
 
     } else if (a instanceof Short) {
-      if (b instanceof Integer) {
-        final int sum = a.shortValue() + b.intValue();
-        if (sum < 0 && a.shortValue() > 0 && b.intValue() > 0)
-          // SPECIAL CASE: UPGRADE TO LONG
-          return Long.valueOf(a.shortValue() + b.intValue());
-        return sum;
-      } else if (b instanceof Long) return Long.valueOf(a.shortValue() + b.longValue());
+      if (b instanceof Integer) return addIntegers(a.intValue(), b.intValue());
+      else if (b instanceof Long) return Long.valueOf(a.shortValue() + b.longValue());
       else if (b instanceof Short) {
         final int sum = a.shortValue() + b.shortValue();
         if (sum < 0 && a.shortValue() > 0 && b.shortValue() > 0)
@@ -607,6 +592,13 @@ public enum OType {
             + "' ("
             + b.getClass()
             + ")");
+  }
+
+  /** Returns an Integer when the sum fits in an int, otherwise a Long. */
+  private static Number addIntegers(final int a, final int b) {
+    final long sum = (long) a + b;
+    if (sum < Integer.MIN_VALUE || sum > Integer.MAX_VALUE) return Long.valueOf(sum);
+    return Integer.valueOf((int) sum);
   }
 
   public static Number[] castComparableNumber(Number context, Number max) {
