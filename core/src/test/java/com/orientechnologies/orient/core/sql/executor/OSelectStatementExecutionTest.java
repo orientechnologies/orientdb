@@ -5363,4 +5363,33 @@ public class OSelectStatementExecutionTest extends BaseMemoryDatabase {
       assertEquals(List.of("a", "b"), ids);
     }
   }
+
+  // regression: #10970
+  @Test
+  public void testIssue10970SumIntegerOverflow() {
+    db.command("CREATE CLASS SumOverflow").close();
+    db.command("CREATE PROPERTY SumOverflow.id STRING").close();
+    db.command("CREATE PROPERTY SumOverflow.f INTEGER").close();
+    db.command("INSERT INTO SumOverflow SET id = 'pos', f = 5").close();
+    db.command("INSERT INTO SumOverflow SET id = 'pos', f = 2147483647").close();
+    db.command("INSERT INTO SumOverflow SET id = 'neg', f = -5").close();
+    db.command("INSERT INTO SumOverflow SET id = 'neg', f = -2147483648").close();
+
+    try (OResultSet rs =
+        db.query("SELECT sum(f) AS s, avg(f) AS a FROM SumOverflow WHERE id = 'pos'")) {
+      OResult item = rs.next();
+      assertEquals(2147483652L, item.<Object>getProperty("s"));
+      assertEquals(1073741826L, item.<Object>getProperty("a"));
+    }
+    try (OResultSet rs =
+        db.query("SELECT sum(f) AS s, avg(f) AS a FROM SumOverflow WHERE id = 'neg'")) {
+      OResult item = rs.next();
+      assertEquals(-2147483653L, item.<Object>getProperty("s"));
+      assertEquals(-1073741826L, item.<Object>getProperty("a"));
+    }
+    // the total fits in an int again
+    try (OResultSet rs = db.query("SELECT sum(f) AS s FROM SumOverflow")) {
+      assertEquals(-1L, rs.next().<Number>getProperty("s").longValue());
+    }
+  }
 }
