@@ -6,7 +6,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import com.orientechnologies.orient.core.OCreateDatabaseUtil;
 import com.orientechnologies.orient.core.config.OGlobalConfiguration;
 import com.orientechnologies.orient.core.db.ODatabaseDocumentInternal;
 import com.orientechnologies.orient.core.db.ODatabaseSession;
@@ -83,14 +82,14 @@ public class OTransactionDataTest {
         .setGroupName("OrientDB")
         .setQuorum(1);
     try (OrientDB orientDB = new OrientDB("embedded:", builder.build())) {
-      if (!orientDB.exists("test")) {
-        orientDB.execute(
-            "create database test memory users ( admin identified by '"
-                + OCreateDatabaseUtil.NEW_ADMIN_PASSWORD
-                + "' role admin)");
-      }
-      try (final ODatabaseSession db =
-          orientDB.open("test", "admin", OCreateDatabaseUtil.NEW_ADMIN_PASSWORD)) {
+      orientDB.execute(
+          "create database "
+              + "test"
+              + "  memory"
+              + " users ( admin identified by '"
+              + "adminpwd"
+              + "' role admin)");
+      try (final ODatabaseSession db = orientDB.open("test", "admin", "adminpwd")) {
         db.createClass("test");
         db.begin();
         ODocument doc = new ODocument("test");
@@ -124,10 +123,16 @@ public class OTransactionDataTest {
     OServer server0 = OServer.startFromClasspathConfig("orientdb-server-config.xml");
 
     try (OrientDB orientDB = server0.getContext()) {
-      OCreateDatabaseUtil.createDatabase("test", orientDB, OCreateDatabaseUtil.TYPE_MEMORY);
+      orientDB.execute(
+          "create database "
+              + "test"
+              + " "
+              + ODatabaseType.MEMORY
+              + " users ( admin identified by '"
+              + "adminpwd"
+              + "' role admin)");
       ByteArrayOutputStream backup = new ByteArrayOutputStream();
-      try (final ODatabaseSession db =
-          orientDB.open("test", "admin", OCreateDatabaseUtil.NEW_ADMIN_PASSWORD)) {
+      try (final ODatabaseSession db = orientDB.open("test", "admin", "adminpwd")) {
         db.createClass("test");
         db.begin();
         ODocument doc = new ODocument("test");
@@ -148,10 +153,9 @@ public class OTransactionDataTest {
               + " "
               + ODatabaseType.MEMORY
               + " users ( admin identified by '"
-              + OCreateDatabaseUtil.NEW_ADMIN_PASSWORD
+              + "adminpwd"
               + "' role admin)");
-      try (ODatabaseSession db =
-          orientDB.open("test1", "admin", OCreateDatabaseUtil.NEW_ADMIN_PASSWORD)) {
+      try (ODatabaseSession db = orientDB.open("test1", "admin", "adminpwd")) {
         final ODatabaseImport imp =
             new ODatabaseImport(
                 (ODatabaseDocumentInternal) db,
@@ -163,8 +167,7 @@ public class OTransactionDataTest {
         imp.close();
       }
       List<byte[]> changes = new ArrayList<>();
-      try (ODatabaseSession db =
-          orientDB.open("test", "admin", OCreateDatabaseUtil.NEW_ADMIN_PASSWORD)) {
+      try (ODatabaseSession db = orientDB.open("test", "admin", "adminpwd")) {
         db.begin();
         ODocument doc = new ODocument("test");
         doc.setProperty("field", "value2");
@@ -183,8 +186,7 @@ public class OTransactionDataTest {
         }
         db.commit();
       }
-      try (final ODatabaseSession db =
-          orientDB.open("test1", "admin", OCreateDatabaseUtil.NEW_ADMIN_PASSWORD)) {
+      try (final ODatabaseSession db = orientDB.open("test1", "admin", "adminpwd")) {
         var transactionSequence =
             ((ODatabaseDocumentDistributed) db).getSharedContext().getTransactionSequence();
 
