@@ -6,11 +6,12 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import com.orientechnologies.orient.core.OCreateDatabaseUtil;
+import com.orientechnologies.orient.core.config.OGlobalConfiguration;
 import com.orientechnologies.orient.core.db.ODatabaseDocumentInternal;
 import com.orientechnologies.orient.core.db.ODatabaseSession;
 import com.orientechnologies.orient.core.db.ODatabaseType;
 import com.orientechnologies.orient.core.db.OrientDB;
+import com.orientechnologies.orient.core.db.OrientDBConfig;
 import com.orientechnologies.orient.core.db.record.ORecordOperation;
 import com.orientechnologies.orient.core.db.tool.ODatabaseExport;
 import com.orientechnologies.orient.core.db.tool.ODatabaseImport;
@@ -70,9 +71,19 @@ public class OTransactionDataTest {
   @Test
   public void testTransactionDataChangesFromTransaction() throws IOException {
     try (final OrientDB orientDB =
-        OCreateDatabaseUtil.createDatabase("test", "embedded:", OCreateDatabaseUtil.TYPE_MEMORY)) {
-      try (final ODatabaseSession db =
-          orientDB.open("test", "admin", OCreateDatabaseUtil.NEW_ADMIN_PASSWORD)) {
+        new OrientDB(
+            "embedded:",
+            OrientDBConfig.builder()
+                .addConfig(OGlobalConfiguration.CREATE_DEFAULT_USERS, false)
+                .build())) {
+      orientDB.execute(
+          "create database "
+              + "test"
+              + "  memory"
+              + " users ( admin identified by '"
+              + "adminpwd"
+              + "' role admin)");
+      try (final ODatabaseSession db = orientDB.open("test", "admin", "adminpwd")) {
         db.createClass("test");
         db.begin();
         ODocument doc = new ODocument("test");
@@ -103,10 +114,16 @@ public class OTransactionDataTest {
     OServer server0 = OServer.startFromClasspathConfig("orientdb-simple-dserver-config-0.xml");
 
     try (OrientDB orientDB = server0.getContext()) {
-      OCreateDatabaseUtil.createDatabase("test", orientDB, OCreateDatabaseUtil.TYPE_MEMORY);
+      orientDB.execute(
+          "create database "
+              + "test"
+              + " "
+              + ODatabaseType.MEMORY
+              + " users ( admin identified by '"
+              + "adminpwd"
+              + "' role admin)");
       ByteArrayOutputStream backup = new ByteArrayOutputStream();
-      try (final ODatabaseSession db =
-          orientDB.open("test", "admin", OCreateDatabaseUtil.NEW_ADMIN_PASSWORD)) {
+      try (final ODatabaseSession db = orientDB.open("test", "admin", "adminpwd")) {
         db.createClass("test");
         db.begin();
         ODocument doc = new ODocument("test");
@@ -127,10 +144,9 @@ public class OTransactionDataTest {
               + " "
               + ODatabaseType.MEMORY
               + " users ( admin identified by '"
-              + OCreateDatabaseUtil.NEW_ADMIN_PASSWORD
+              + "adminpwd"
               + "' role admin)");
-      try (ODatabaseSession db =
-          orientDB.open("test1", "admin", OCreateDatabaseUtil.NEW_ADMIN_PASSWORD)) {
+      try (ODatabaseSession db = orientDB.open("test1", "admin", "adminpwd")) {
         final ODatabaseImport imp =
             new ODatabaseImport(
                 (ODatabaseDocumentInternal) db,
@@ -140,8 +156,7 @@ public class OTransactionDataTest {
         imp.close();
       }
       List<byte[]> changes = new ArrayList<>();
-      try (ODatabaseSession db =
-          orientDB.open("test", "admin", OCreateDatabaseUtil.NEW_ADMIN_PASSWORD)) {
+      try (ODatabaseSession db = orientDB.open("test", "admin", "adminpwd")) {
         db.begin();
         ODocument doc = new ODocument("test");
         doc.setProperty("field", "value2");
@@ -163,8 +178,7 @@ public class OTransactionDataTest {
       for (byte[] change : changes) {
         data.addRecord(change);
       }
-      try (final ODatabaseSession db =
-          orientDB.open("test1", "admin", OCreateDatabaseUtil.NEW_ADMIN_PASSWORD)) {
+      try (final ODatabaseSession db = orientDB.open("test1", "admin", "adminpwd")) {
         ((ODatabaseDocumentInternal) db).syncCommit(data);
 
         assertEquals(2, db.countClass("test"));
