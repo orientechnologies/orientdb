@@ -63,20 +63,12 @@
             <artifactId>orientdb-tools</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <dependency>
-            <groupId>com.orientechnologies</groupId>
-            <artifactId>orientdb-core</artifactId>
-            <version>${project.version}</version>
-            <type>test-jar</type>
-            <scope>test</scope>
-        </dependency>
          <dependency>
             <groupId>com.orientechnologies</groupId>
             <artifactId>orientdb-polyglot</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
-
         <dependency>
             <groupId>org.glassfish.jaxb</groupId>
             <artifactId>jaxb-runtime</artifactId>
