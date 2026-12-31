@@ -53,7 +53,7 @@ this command will produce two files `distribution/target/orientdb-community-(ver
 
 ## Opening a issue
 
-If you have problem you can just open a issue on [Github Issue Tracker](github.com/orientechnologies/orientdb/issues) following the issue template.
+If you have problem you can just open a issue on [Github Issue Tracker](https://github.com/orientechnologies/orientdb/issues) following the issue template.
 
 ## Send a Pull Request
 
