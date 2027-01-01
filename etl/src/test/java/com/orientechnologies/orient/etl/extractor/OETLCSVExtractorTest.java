@@ -560,6 +560,21 @@ public class OETLCSVExtractorTest extends OETLBaseTest {
   }
 
   @Test
+  public void testDefaultDateTimeFormatAtNoon() {
+    configure(
+        "{source: { content: { value: 'name,datetime\nfrank,2015-03-30 12:30'} }, extractor : { csv"
+            + " : { 'columns':['name:string','datetime:datetime']} }, loader : { test: {} } }");
+    proc.execute();
+
+    List<ODocument> res = getResult();
+    assertThat(res).hasSize(1);
+
+    DateFormat df = new SimpleDateFormat("yyyy-MM-dd HH:mm");
+
+    assertThat(df.format(res.get(0).<Date>field("datetime"))).isEqualTo("2015-03-30 12:30");
+  }
+
+  @Test
   public void testCsvParsingFormat() {
 
     String cfgJson =
