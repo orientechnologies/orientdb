@@ -1395,12 +1395,43 @@ public final class CASDiskWriteAheadLog implements OWriteAheadLog {
       final ByteBuffer outBuffer =
           ByteBuffer.allocate(pageSize - CASWALPage.XX_OFFSET).order(ByteOrder.nativeOrder());
 
+      final int fullLimit = buffer.limit();
       buffer.position(start + CASWALPage.XX_OFFSET);
-      cipher.doFinal(buffer, outBuffer);
+
+      if (mode == Cipher.DECRYPT_MODE
+          && start == 0
+          && buffer.remaining() > CASWALPage.RECORDS_OFFSET - CASWALPage.XX_OFFSET) {
+        // The page header (including the logical page size) is at the start of the encrypted
+        // region. Decrypt it first so that a partially filled page does not need the padding
+        // up to the physical page size to be run through the cipher as well: the write path
+        // only encrypts the logical part of the last page, and the checksum only covers that
+        // part. If the header does not yield a usable logical size (broken page, truncated
+        // page, or a provider that buffers the update), fall back to decrypting everything,
+        // exactly as before.
+        final int headerLength = CASWALPage.RECORDS_OFFSET - CASWALPage.XX_OFFSET;
+        buffer.limit(start + CASWALPage.XX_OFFSET + headerLength);
+        cipher.update(buffer, outBuffer);
+
+        int decryptLimit = fullLimit;
+        if (outBuffer.position() >= headerLength) {
+          final int logicalPageSize =
+              outBuffer.getShort(CASWALPage.PAGE_SIZE_OFFSET - CASWALPage.XX_OFFSET);
+          if (logicalPageSize > CASWALPage.RECORDS_OFFSET && logicalPageSize < fullLimit) {
+            decryptLimit = logicalPageSize;
+          }
+        }
+
+        buffer.limit(decryptLimit);
+        cipher.doFinal(buffer, outBuffer);
+        buffer.limit(fullLimit);
+      } else {
+        cipher.doFinal(buffer, outBuffer);
+      }
 
       buffer.position(start + CASWALPage.XX_OFFSET);
-      outBuffer.position(0);
+      outBuffer.flip();
       buffer.put(outBuffer);
+      buffer.position(fullLimit);
 
     } catch (InvalidKeyException e) {
       throw OException.wrapException(new OInvalidStorageEncryptionKeyException(e.getMessage()), e);
