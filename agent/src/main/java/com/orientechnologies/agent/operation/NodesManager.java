@@ -50,16 +50,13 @@ public class NodesManager {
     var nodeId = context.getNodeId(nodeName);
     var nodes = Set.of(nodeId);
     OperationResponseManager responseManager = new OperationResponseManager(nodes);
-    long requestId = context.getNextMessageIdCounter();
+    ODistributedRequestId requestId = context.nextRequestId();
     ODistributedRequest req =
         new ODistributedRequest(
-            context.getTaskFactoryManager(),
-            context.nextRequestId(),
-            null,
-            new NodeOperationTask(task));
+            context.getTaskFactoryManager(), requestId, null, new NodeOperationTask(task));
     context.getRemoteServer(nodeId).sendRequest(req);
 
-    context.getMessageService().registerRequest(requestId, responseManager);
+    context.getMessageService().registerRequest(requestId.getMessageId(), responseManager);
 
     try {
       responseManager.waitForSynchronousResponses();
