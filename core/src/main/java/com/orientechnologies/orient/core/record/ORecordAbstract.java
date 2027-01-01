@@ -40,6 +40,15 @@ import java.util.WeakHashMap;
 
 @SuppressWarnings({"unchecked", "serial"})
 public abstract class ORecordAbstract implements ORecord {
+
+  // Explicitly pinned to the value generated before 3.2.58 added the abstract
+  // compareContent() method. Without it, that method changed the generated
+  // serialVersionUID and Java-serialized records became incompatible in both
+  // directions between 3.2.57 and 3.2.58/3.2.59, breaking rolling upgrades of
+  // distributed clusters (InvalidClassException on ORecordAbstract). Do not
+  // change this value: it is the wire compatibility contract with <= 3.2.57.
+  private static final long serialVersionUID = -900310739843435279L;
+
   public static final String BASE_FORMAT =
       "rid,version,class,type,attribSameRow,keepTypes,alwaysFetchEmbedded";
   public static final String DEFAULT_FORMAT = BASE_FORMAT + "," + "fetchPlan:*:0";
